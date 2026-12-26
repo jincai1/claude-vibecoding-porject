@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>财务管家 - 首页</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body class="bg-cream text-text font-sans min-h-screen">
+  <!-- 顶栏 -->
+  <header class="fixed top-0 right-0 w-[calc(100%-16rem)] h-16 z-40 bg-white/80 backdrop-blur-md border-b border-outline-variant/20 flex items-center justify-between px-8">
+    <div class="flex items-center gap-4 flex-1">
+      <div class="relative w-full max-w-md">
+        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-sub text-sm">search</span>
+        <input class="w-full pl-10 pr-4 py-2 bg-surface-low border border-outline-variant/40 rounded-xl text-body-sm focus:ring-2 focus:ring-primary-container focus:border-transparent outline-none transition-all"
+          placeholder="搜索交易、商户或备注..." type="text" />
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-text-sub cursor-pointer hover:text-primary">notifications</span>
+      <div class="h-9 w-9 rounded-full overflow-hidden border-2 border-primary-container bg-pale-pink flex items-center justify-center">
+        <img id="header-avatar" alt="头像" class="w-full h-full object-cover hidden" />
+        <span id="header-avatar-icon" class="material-symbols-outlined text-primary">person</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="pt-24 md:pt-20 px-4 md:px-8 pb-24 md:pb-12">
+    <div class="max-w-7xl mx-auto">
+      <!-- 月度概览（PRD 3.2.4） -->
+      <section class="bg-pale-pink rounded-xl p-xl card-shadow mb-xl">
+        <div class="flex items-center justify-between mb-lg">
+          <div class="flex items-center gap-2">
+            <button data-month-prev class="p-2 rounded-full hover:bg-white/60 transition-colors">
+              <span class="material-symbols-outlined text-text-sub">chevron_left</span>
+            </button>
+            <h2 id="month-label" class="font-h2 text-h2 text-text">—</h2>
+            <button data-month-next class="p-2 rounded-full hover:bg-white/60 transition-colors">
+              <span class="material-symbols-outlined text-text-sub">chevron_right</span>
+            </button>
+          </div>
+          <a href="statistics.html" class="text-primary text-body-sm font-semibold hover:underline">查看统计分析 →</a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+          <!-- 收入卡 -->
+          <div class="md:col-span-1 bg-white/70 rounded-xl p-lg flex flex-col">
+            <span class="font-label text-label text-text-sub uppercase tracking-widest">本月收入</span>
+            <h3 id="total-income" class="font-h2 text-h2 text-income mt-1">¥0.00</h3>
+            <span id="income-delta" class="text-body-sm text-text-sub mt-auto pt-2">—</span>
+          </div>
+          <!-- 支出卡 -->
+          <div class="md:col-span-1 bg-white/70 rounded-xl p-lg flex flex-col">
+            <span class="font-label text-label text-text-sub uppercase tracking-widest">本月支出</span>
+            <h3 id="total-expense" class="font-h2 text-h2 text-expense mt-1">¥0.00</h3>
+            <span id="expense-delta" class="text-body-sm text-text-sub mt-auto pt-2">—</span>
+          </div>
+          <!-- 结余卡 -->
+          <div class="md:col-span-1 sakura-gradient text-white rounded-xl p-lg flex flex-col">
+            <span class="font-label text-label uppercase tracking-widest opacity-80">本月结余</span>
+            <h3 id="total-balance" class="font-h2 text-h2 mt-1">¥0.00</h3>
+            <span class="text-body-sm mt-auto pt-2 opacity-80">收入 − 支出</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg">
+        <!-- 最近记录 -->
+        <section class="lg:col-span-8 bg-surface-lowest rounded-xl card-shadow overflow-hidden">
+          <div class="p-lg flex items-center justify-between border-b border-outline-variant/20">
+            <h3 class="font-h3 text-h3">最近记账</h3>
+            <a href="transactions.html" class="text-primary font-semibold text-body-sm hover:underline">查看全部 →</a>
+          </div>
+          <div id="recent-list"></div>
+        </section>
+
+        <!-- 分类占比（本月支出 Top） -->
+        <aside class="lg:col-span-4 bg-surface-lowest rounded-xl card-shadow p-lg">
+          <h3 class="font-h3 text-h3 mb-lg">支出分类 Top</h3>
+          <div id="category-bars" class="space-y-md"></div>
+          <a href="statistics.html" class="block text-center text-primary text-body-sm font-semibold hover:underline pt-lg mt-lg border-t border-outline-variant/20">
+            完整分类占比 →
+          </a>
+        </aside>
+      </div>
+    </div>
+
+    <!-- 移动端浮动记账按钮 -->
+    <a href="add-record.html"
+      class="md:hidden fixed bottom-20 right-6 w-14 h-14 sakura-gradient text-white rounded-full shadow-xl flex items-center justify-center z-50 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined">add</span>
+    </a>
+  </main>
+
+  <script src="../assets/js/store.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    /* 首页分类条 */
+    function renderCategoryBars() {
+      var store = FKStore.init(FKAuth.currentUser());
+      var rows = FKStore.categoryBreakdown(store, FKApp.state.year, FKApp.state.month, 'expense').slice(0, 5);
+      var el = document.getElementById('category-bars');
+      if (!rows.length) {
+        el.innerHTML = '<p class="text-body-sm text-text-sub">本月暂无支出</p>';
+        return;
+      }
+      el.innerHTML = rows.map(function (r, i) {
+        var colors = ['#864e5a', '#655781', '#9b4053', '#7DD3C0', '#C9B8E8'];
+        return (
+          '<div>' +
+          '<div class="flex justify-between mb-sm"><span class="text-body-sm font-medium">' + r.name + '</span>' +
+          '<span class="text-body-sm font-bold">' + r.percent + '%</span></div>' +
+          '<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">' +
+          '<div class="h-full rounded-full" style="width:' + r.percent + '%;background:' + colors[i % colors.length] + '"></div></div></div>'
+        );
+      }).join('');
+    }
+    renderCategoryBars();
+    document.addEventListener('fk:monthchange', renderCategoryBars);
+  </script>
+</body>
+</html>

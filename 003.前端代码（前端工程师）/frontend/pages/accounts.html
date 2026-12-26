@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>账户管理 - 财务管家</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body class="bg-cream text-text font-sans min-h-screen">
+  <main class="pt-20 min-h-screen px-4 md:px-lg pb-24 md:pb-12">
+    <div class="max-w-4xl mx-auto">
+      <div class="flex items-center justify-between mt-lg mb-lg">
+        <h1 class="font-h1 text-h1">账户管理</h1>
+        <button id="add-account-btn" class="flex items-center gap-2 px-4 py-2 sakura-gradient text-white rounded-full font-semibold shadow-lg active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-sm">add</span><span class="text-sm">添加账户</span>
+        </button>
+      </div>
+
+      <!-- 账户余额总览 -->
+      <div class="bg-pale-pink rounded-xl p-xl card-shadow mb-lg">
+        <p class="font-label text-label text-text-sub uppercase mb-1">账户总资产</p>
+        <p id="total-assets" class="font-h1 text-h1 text-primary">¥0.00</p>
+        <p class="text-body-sm text-text-sub mt-1">共 <span id="account-count">0</span> 个账户</p>
+      </div>
+
+      <div id="account-cards" class="grid grid-cols-1 md:grid-cols-2 gap-lg"></div>
+
+      <!-- 分类管理（PRD 3.2.2 自定义分类 P1：支出/收入 增删改查） -->
+      <section class="mt-xl">
+        <h1 class="font-h1 text-h1 mb-xl">分类管理</h1>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+          <div class="bg-white rounded-xl overflow-hidden card-shadow border border-outline-variant/20">
+            <div class="px-lg py-md flex items-center justify-between border-b border-outline-variant/20">
+              <h3 class="font-semibold text-body">支出分类</h3>
+              <button data-cat-add="expense" type="button" class="text-primary text-body-sm font-semibold hover:underline">+ 添加</button>
+            </div>
+            <ul id="cat-list-expense" class="divide-y divide-outline-variant/15"></ul>
+          </div>
+          <div class="bg-white rounded-xl overflow-hidden card-shadow border border-outline-variant/20">
+            <div class="px-lg py-md flex items-center justify-between border-b border-outline-variant/20">
+              <h3 class="font-semibold text-body">收入分类</h3>
+              <button data-cat-add="income" type="button" class="text-primary text-body-sm font-semibold hover:underline">+ 添加</button>
+            </div>
+            <ul id="cat-list-income" class="divide-y divide-outline-variant/15"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 分类编辑弹窗（增 / 改共用） -->
+  <div id="cat-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40" data-cat-close></div>
+    <div class="relative bg-white rounded-2xl p-xl w-full max-w-sm shadow-2xl">
+      <h3 id="cat-modal-title" class="font-h3 text-h3 mb-lg text-text">添加分类</h3>
+      <div class="flex bg-surface-container p-1 rounded-full border border-outline-variant/30 mb-lg max-w-xs">
+        <button type="button" data-cat-type="expense" class="cat-type-btn flex-1 px-6 py-2 rounded-full font-label text-sm transition-all">支出</button>
+        <button type="button" data-cat-type="income" class="cat-type-btn flex-1 px-6 py-2 rounded-full font-label text-sm transition-all text-text-sub">收入</button>
+      </div>
+      <div class="space-y-md">
+        <div>
+          <label class="block font-label text-label text-text-sub mb-1 uppercase" for="cat-name">分类名称</label>
+          <input id="cat-name" type="text" maxlength="12" placeholder="如：交通、餐饮、工资"
+            class="w-full px-4 py-3 bg-surface-low border border-outline-variant/50 rounded-xl focus:ring-2 focus:ring-primary-container focus:border-primary outline-none transition-all font-body text-text" />
+        </div>
+        <div>
+          <label class="block font-label text-label text-text-sub mb-1 uppercase" for="cat-icon">图标</label>
+          <select id="cat-icon" class="w-full px-4 py-3 bg-surface-low border border-outline-variant/50 rounded-xl focus:ring-2 focus:ring-primary-container focus:border-primary outline-none font-body text-text">
+          </select>
+        </div>
+        <p id="cat-error" class="text-body-sm text-error hidden"></p>
+        <div class="flex gap-3 pt-md">
+          <button type="button" data-cat-close
+            class="flex-1 py-3 rounded-full border-2 border-outline-variant text-text-sub font-semibold hover:bg-surface-container/50 transition-colors active:scale-95">取消</button>
+          <button type="button" id="cat-save"
+            class="flex-1 py-3 rounded-full sakura-gradient text-white font-bold shadow-lg active:scale-95 transition-all">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/store.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    (function () {
+      var ICONS = { cash: 'account_balance_wallet', wechat: 'chat_bubble', alipay: 'account_balance', bank: 'credit_card' };
+      /* 单一数据源：外层 store，所有函数共用（render/分类管理都读写它） */
+      var store = FKStore.init(FKAuth.currentUser());
+
+      function balanceOf(account) {
+        var bal = account.initialBalance || 0;
+        store.records.forEach(function (r) {
+          if (r.accountId === account.id) {
+            bal += r.type === 'income' ? r.amount : -r.amount;
+          }
+        });
+        return bal;
+      }
+
+      function render() {
+        document.getElementById('account-count').textContent = store.accounts.length;
+        document.getElementById('total-assets').textContent =
+          '¥' + store.accounts.reduce(function (s, a) { return s + balanceOf(a); }, 0).toFixed(2);
+
+        document.getElementById('account-cards').innerHTML = store.accounts.map(function (a) {
+          var bal = balanceOf(a);
+          return (
+            '<div class="bg-white rounded-xl p-lg card-shadow border border-outline-variant/20 flex items-center justify-between">' +
+            '<div class="flex items-center gap-3">' +
+            '<div class="w-11 h-11 rounded-full bg-pale-pink flex items-center justify-center">' +
+            '<span class="material-symbols-outlined text-primary">' + (ICONS[a.type] || 'account_balance') + '</span></div>' +
+            '<div><p class="font-semibold text-body">' + a.name + '</p>' +
+            '<p class="text-body-sm text-text-sub">' + (a.initialBalance ? '初始余额 ¥' + a.initialBalance : '无初始余额') + '</p></div></div>' +
+            '<div class="text-right">' +
+            '<p class="font-price-display ' + (bal >= 0 ? 'text-text' : 'text-expense') + '">¥' + bal.toFixed(2) + '</p>' +
+            '<button data-edit="' + a.id + '" class="text-primary text-body-sm font-semibold hover:underline">编辑</button></div></div>'
+          );
+        }).join('');
+      }
+
+      /* 添加账户（PRD 3.2.3） */
+      document.getElementById('add-account-btn').addEventListener('click', function () {
+        var name = prompt('账户名称（如：现金、微信、支付宝、银行卡）：');
+        if (!name || !name.trim()) return;
+        var init = parseFloat(prompt('初始余额（可留空，默认 0）：') || '0') || 0;
+        store.accounts.push({
+          id: 'acc-' + Date.now().toString(36),
+          name: name.trim(),
+          type: 'cash',
+          initialBalance: init,
+        });
+        FKStore.persist(FKAuth.currentUser(), store);
+        FKApp.toast('账户已添加');
+        render();
+      });
+
+      document.getElementById('account-cards').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-edit]');
+        if (!btn) return;
+        var acc = store.accounts.find(function (a) { return a.id === btn.dataset.edit; });
+        if (!acc) return;
+        var init = prompt('修改「' + acc.name + '」的初始余额：', String(acc.initialBalance || 0));
+        if (init === null) return;
+        acc.initialBalance = parseFloat(init) || 0;
+        FKStore.persist(FKAuth.currentUser(), store);
+        FKApp.toast('已保存');
+        render();
+      });
+
+      render();
+
+      /* ---------- 分类管理（PRD 3.2.2 自定义分类 P1：增 / 删 / 改 / 查） ---------- */
+      var ICON_CHOICES = [
+        'restaurant', 'directions_bus', 'shopping_bag', 'movie', 'house', 'medical_services',
+        'phone', 'checkroom', 'card_giftcard', 'pets', 'sports', 'travel_explore', 'music_note',
+        'local_cafe', 'directions_car', 'bolt', 'fitness_center', 'school', 'flag', 'account_balance',
+        'wallet', 'payments', 'work', 'emoji_events', 'redeem', 'savings', 'category',
+      ];
+      var OTHER_IDS = { expense: 'cat-other-e', income: 'cat-other-i' };
+
+      var catModal = document.getElementById('cat-modal');
+      var catModalTitle = document.getElementById('cat-modal-title');
+      var catNameInput = document.getElementById('cat-name');
+      var catIconSelect = document.getElementById('cat-icon');
+      var catError = document.getElementById('cat-error');
+      var editingCat = null; /* null=新增，{id,type,name,icon}=编辑 */
+
+      /* 图标下拉填充 */
+      catIconSelect.innerHTML = ICON_CHOICES.map(function (name) {
+        return '<option value="' + name + '">' + name + '</option>';
+      }).join('');
+
+      function catListEl(type) {
+        return document.getElementById('cat-list-' + type);
+      }
+
+      /* 查：渲染两个分类列表 */
+      function renderCategories() {
+        ['expense', 'income'].forEach(function (type) {
+          var el = catListEl(type);
+          var cats = store.categories[type] || [];
+          if (!cats.length) {
+            el.innerHTML = '<li class="px-lg py-lg text-body-sm text-text-sub">暂无分类，点击右上「+ 添加」</li>';
+            return;
+          }
+          el.innerHTML = cats.map(function (c) {
+            var used = store.records.filter(function (r) { return r.categoryId === c.id; }).length;
+            var locked = c.id === OTHER_IDS[type];
+            return (
+              '<li class="flex items-center justify-between px-lg py-md hover:bg-surface-low/50 transition-colors">' +
+              '<div class="flex items-center gap-3 min-w-0">' +
+              '<div class="w-9 h-9 rounded-full bg-pale-pink flex items-center justify-center shrink-0">' +
+              '<span class="material-symbols-outlined text-primary text-lg">' + c.icon + '</span></div>' +
+              '<div class="min-w-0"><p class="font-semibold text-body truncate">' + c.name + '</p>' +
+              '<p class="text-body-sm text-text-sub">' + (used ? '使用中 · ' + used + ' 条记录' : '尚未使用') + '</p></div></div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+              '<button data-cat-edit="' + c.id + '" data-cat-type="' + type + '" title="编辑" type="button" ' +
+              'class="p-2 rounded-full hover:bg-surface-container transition-colors">' +
+              '<span class="material-symbols-outlined text-text-sub text-sm">edit</span></button>' +
+              (locked
+                ? '<span title="默认分类，不可删除" class="text-body-sm text-text-sub/50 px-2">—</span>'
+                : '<button data-cat-del="' + c.id + '" data-cat-type="' + type + '" title="删除" type="button" ' +
+                  'class="p-2 rounded-full hover:bg-error-container transition-colors">' +
+                  '<span class="material-symbols-outlined text-text-sub text-sm hover:text-error">delete</span></button>') +
+              '</div></li>'
+            );
+          }).join('');
+        });
+      }
+
+      /* 弹窗开关 */
+      function openModal(cat, type) {
+        editingCat = cat || null;
+        catModalTitle.textContent = cat ? '编辑分类' : '添加分类';
+        catNameInput.value = cat ? cat.name : '';
+        catIconSelect.value = cat ? cat.icon : ICON_CHOICES[0];
+        paintCatType(!cat ? type : cat.type);
+        catError.classList.add('hidden');
+        catModal.classList.remove('hidden');
+        catNameInput.focus();
+      }
+
+      function closeModal() {
+        catModal.classList.add('hidden');
+        editingCat = null;
+      }
+
+      function paintCatType(type) {
+        document.querySelectorAll('.cat-type-btn').forEach(function (btn) {
+          if (btn.dataset.catType === type) {
+            btn.className = 'cat-type-btn flex-1 px-6 py-2 rounded-full font-label text-sm transition-all bg-primary text-white shadow-md';
+          } else {
+            btn.className = 'cat-type-btn flex-1 px-6 py-2 rounded-full font-label text-sm transition-all text-text-sub hover:bg-white/50';
+          }
+        });
+      }
+
+      var catType = 'expense';
+      document.querySelectorAll('[data-cat-add]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          catType = btn.dataset.catAdd;
+          openModal(null, catType);
+        });
+      });
+      document.querySelectorAll('.cat-type-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          catType = btn.dataset.catType;
+          paintCatType(catType);
+        });
+      });
+      document.querySelectorAll('[data-cat-close]').forEach(function (el) {
+        el.addEventListener('click', closeModal);
+      });
+
+      /* 保存（新增 / 编辑） */
+      document.getElementById('cat-save').addEventListener('click', function () {
+        var name = catNameInput.value.trim();
+        if (!name) { catError.textContent = '请输入分类名称'; catError.classList.remove('hidden'); return; }
+        var exist = (store.categories[catType] || []).some(function (c) {
+          return c.name === name && (!editingCat || c.id !== editingCat.id);
+        });
+        if (exist) { catError.textContent = '同名分类已存在'; catError.classList.remove('hidden'); return; }
+
+        if (editingCat) {
+          editingCat.name = name;
+          editingCat.icon = catIconSelect.value;
+        } else {
+          store.categories[catType].push({
+            id: 'cat-' + Date.now().toString(36),
+            name: name,
+            icon: catIconSelect.value,
+          });
+        }
+        FKStore.persist(FKAuth.currentUser(), store);
+        FKApp.toast(editingCat ? '分类已更新' : '分类已添加');
+        closeModal();
+        renderCategories();
+      });
+
+      /* 删除：被引用的记录归入「其他」 */
+      document.body.addEventListener('click', function (e) {
+        var editBtn = e.target.closest('[data-cat-edit]');
+        if (editBtn) {
+          var cat = (store.categories[editBtn.dataset.catType] || []).find(function (c) {
+            return c.id === editBtn.dataset.catEdit;
+          });
+          if (cat) openModal(cat, editBtn.dataset.catType);
+          return;
+        }
+        var delBtn = e.target.closest('[data-cat-del]');
+        if (delBtn) {
+          var type2 = delBtn.dataset.catType;
+          var cat2 = (store.categories[type2] || []).find(function (c) { return c.id === delBtn.dataset.catDel; });
+          if (!cat2) return;
+          var used2 = store.records.filter(function (r) { return r.categoryId === cat2.id; }).length;
+          var msg = used2
+            ? '该分类下有 ' + used2 + ' 条记录，删除后这些记录将归入「其他」。确定删除「' + cat2.name + '」吗？'
+            : '确定删除分类「' + cat2.name + '」吗？';
+          if (!confirm(msg)) return;
+          /* 记录归入「其他」 */
+          store.records.forEach(function (r) {
+            if (r.categoryId === cat2.id) r.categoryId = OTHER_IDS[type2];
+          });
+          store.categories[type2] = store.categories[type2].filter(function (c) { return c.id !== cat2.id; });
+          FKStore.persist(FKAuth.currentUser(), store);
+          FKApp.toast('已删除「' + cat2.name + '」');
+          renderCategories();
+        }
+      });
+
+      renderCategories();
+    })();
+  </script>
+</body>
+</html>

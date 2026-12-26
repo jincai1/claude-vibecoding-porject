@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>财务管家</title>
+  <script src="assets/js/auth.js"></script>
+</head>
+<body>
+  <script>
+    /* 根入口：已登录直达首页，未登录回登录页（PRD 3.2.0） */
+    location.replace(window.FKAuth && FKAuth.currentUser() ? 'pages/dashboard.html' : 'pages/login.html');
+  </script>
+</body>
+</html>

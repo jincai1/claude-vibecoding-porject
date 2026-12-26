@@ -1,0 +1,108 @@
+/* ============================================================
+   财务管家 · 全局样式
+   - 设计令牌来自 DESIGN.md（Sakura & Lavender 主题）
+   - Tailwind 工具类负责布局，自定义类负责品牌细节
+   ============================================================ */
+
+/* Material Symbols 统一字形设置（线框风格） */
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* ---------- 品牌渐变与阴影 ---------- */
+
+/* 樱花粉 → 薰衣草紫 主渐变：主按钮 / 高亮元素 */
+.sakura-gradient {
+  background: linear-gradient(135deg, #ffb7c5 0%, #c9b8e8 100%);
+}
+
+/* 卡片柔和阴影（薰衣草色低透明度光晕） */
+.card-shadow {
+  box-shadow: 0 8px 24px -4px rgba(201, 184, 232, 0.12);
+}
+
+/* 登录/注册大卡片的光晕阴影 */
+.soft-glow {
+  box-shadow: 0 12px 48px -12px rgba(134, 78, 90, 0.12);
+}
+
+/* ---------- 表面色（DESIGN.md Level 0 / Level 1） ---------- */
+
+.bg-cream-white {
+  background-color: #fff9f5;
+}
+
+.bg-pale-pink-white {
+  background-color: #fff0f3;
+}
+
+/* ---------- 图表与列表细节 ---------- */
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #d6c2c4;
+  border-radius: 10px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ---------- 语义文字色（PRD 6.3：收入薄荷绿 / 支出珊瑚红，取可读深色变体） ---------- */
+
+.text-income {
+  color: #2e9e80;
+}
+
+.text-expense {
+  color: #e5735f;
+}
+
+/* ---------- [hidden] 兜底 ----------
+   任何 display:flex/grid 容器用 hidden 属性隐藏时，
+   必须显式声明 display:none，否则规则会压过 hidden（历史坑） */
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Toast 轻提示 ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translate(-50%, 16px);
+  background: #1b1c1c;
+  color: #f2f0f0;
+  padding: 12px 24px;
+  border-radius: 9999px;
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 100;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- 深色模式 ---------- */
+
+/* Tailwind dark: 类配合 html.dark 生效；此处补充非 Tailwind 场景的基础反转 */
+html.dark body {
+  background-color: #1b1c1c;
+}

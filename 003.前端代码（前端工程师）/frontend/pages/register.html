@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>注册 - 财务管家</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body class="bg-cream text-text font-sans min-h-screen flex items-center justify-center p-margin">
+  <div class="w-full max-w-md">
+    <!-- 品牌区 -->
+    <div class="text-center mb-xl">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white card-shadow mb-lg">
+        <span class="text-3xl">💰</span>
+      </div>
+      <h1 class="font-h1 text-h1 text-primary mb-sm">财务管家</h1>
+    </div>
+
+    <!-- 注册卡片 -->
+    <div class="bg-surface-lowest rounded-xl p-xl card-shadow border border-outline-variant/30">
+      <div class="mb-lg">
+        <h2 class="font-h2 text-h2 text-text mb-xs">注册账号</h2>
+        <p class="text-body-sm text-text-sub">加入财务管家，开启智能理财之旅</p>
+      </div>
+
+      <form id="register-form" class="space-y-lg" novalidate>
+        <div class="space-y-xs">
+          <label class="font-label text-label text-text-sub ml-xs block" for="username">用户名</label>
+          <div class="relative group">
+            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">person</span>
+            <input id="username" type="text" placeholder="2-20 位中文、字母、数字或下划线"
+              class="w-full pl-12 pr-4 py-3 bg-surface-low border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-container/50 focus:border-primary transition-all font-body text-text placeholder:text-outline/50" />
+          </div>
+        </div>
+        <div class="space-y-xs">
+          <label class="font-label text-label text-text-sub ml-xs block" for="password">设置密码</label>
+          <div class="relative group">
+            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">lock</span>
+            <input id="password" type="password" placeholder="至少 4 位"
+              class="w-full pl-12 pr-4 py-3 bg-surface-low border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-container/50 focus:border-primary transition-all font-body text-text placeholder:text-outline/50" />
+          </div>
+        </div>
+        <div class="space-y-xs">
+          <label class="font-label text-label text-text-sub ml-xs block" for="password2">确认密码</label>
+          <div class="relative group">
+            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">lock_reset</span>
+            <input id="password2" type="password" placeholder="请再次输入登录密码"
+              class="w-full pl-12 pr-4 py-3 bg-surface-low border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-container/50 focus:border-primary transition-all font-body text-text placeholder:text-outline/50" />
+          </div>
+        </div>
+        <p id="register-error" class="text-body-sm text-error hidden px-1"></p>
+        <button type="submit"
+          class="w-full py-4 rounded-full sakura-gradient text-white font-label text-base shadow-[0_8px_20px_rgba(251,179,193,0.3)] hover:opacity-90 active:scale-[0.98] transition-all">
+          立即注册
+        </button>
+      </form>
+
+      <div class="mt-xl text-center">
+        <p class="text-body-sm text-text-sub">已有账号？
+          <a class="text-primary font-bold hover:underline" href="login.html">立即登录</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- 安全说明 -->
+    <div class="mt-xl flex justify-center gap-xl opacity-50">
+      <div class="flex flex-col items-center gap-1">
+        <span class="material-symbols-outlined text-text-sub">security</span>
+        <span class="font-label text-[10px] text-text-sub">本地加密</span>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <span class="material-symbols-outlined text-text-sub">verified_user</span>
+        <span class="font-label text-[10px] text-text-sub">数据隔离</span>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <span class="material-symbols-outlined text-text-sub">cloud_off</span>
+        <span class="font-label text-[10px] text-text-sub">无需联网</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    document.getElementById('register-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var errEl = document.getElementById('register-error');
+      var btn = this.querySelector('button[type=submit]');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      var username = document.getElementById('username').value.trim();
+      var password = document.getElementById('password').value;
+      var password2 = document.getElementById('password2').value;
+      if (password !== password2) {
+        errEl.textContent = '两次输入的密码不一致';
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+        return;
+      }
+      FKAuth.register(username, password).then(function (err) {
+        if (err) {
+          errEl.textContent = err;
+          errEl.classList.remove('hidden');
+        } else {
+          location.replace('dashboard.html'); /* 注册成功自动登录（PRD 3.2.0） */
+        }
+      }).finally(function () {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      });
+    });
+  </script>
+</body>
+</html>
