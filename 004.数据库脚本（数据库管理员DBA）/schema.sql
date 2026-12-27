@@ -19,7 +19,7 @@ CREATE TABLE users (
   username      VARCHAR(20)  NOT NULL COMMENT '2-20位中文/字母/数字/下划线',
   salt          CHAR(32)     NOT NULL COMMENT '注册时生成的随机盐（十六进制）',
   password_hash CHAR(64)    NOT NULL COMMENT 'SHA-256(密码+盐)，永不存明文',
-  avatar_url   VARCHAR(500) NULL     COMMENT '头像（后续版本）',
+  avatar_url   MEDIUMTEXT    NULL     COMMENT '头像（base64 data URL，MEDIUMTEXT 可存约 16MB）',
   created_at    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP
                             ON UPDATE CURRENT_TIMESTAMP,

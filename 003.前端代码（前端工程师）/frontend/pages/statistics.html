@@ -8,21 +8,25 @@
   <script src="../assets/js/tailwind.config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <!-- Google Fonts 不可达时的镜像备选 -->
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" />
   <link rel="stylesheet" href="../assets/css/style.css" />
 </head>
 <body class="bg-cream text-text font-sans min-h-screen">
   <main class="pt-20 min-h-screen px-4 md:px-lg pb-24 md:pb-12">
     <div class="max-w-7xl mx-auto">
-      <!-- 页头 + 月份切换 -->
+      <!-- 页头 + 月份切换（与 dashboard.html 一致：‹ 2026年12月 ›） -->
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mt-lg mb-xl">
         <div>
           <h1 class="font-h1 text-h1 text-primary">月度财务洞察</h1>
-          <p class="text-body text-text-sub">正在查看 <span id="month-title">—</span> 的数据分析</p>
+          <p class="text-body text-text-sub">数据分析</p>
+          <p id="api-status" class="text-body-sm text-error hidden"></p>
         </div>
         <div class="flex items-center gap-2">
           <button data-month-prev class="p-2 rounded-full hover:bg-white/60 transition-colors">
             <span class="material-symbols-outlined text-text-sub">chevron_left</span>
           </button>
+          <h2 id="month-label" class="font-h2 text-h2 text-text min-w-[7rem] text-center">—</h2>
           <button data-month-next class="p-2 rounded-full hover:bg-white/60 transition-colors">
             <span class="material-symbols-outlined text-text-sub">chevron_right</span>
           </button>
@@ -60,11 +64,14 @@
 
       <!-- 图表区 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <!-- 支出趋势（近 6 个月，P1） -->
+        <!-- 收支趋势（近 6 个月，P1） -->
         <div class="lg:col-span-2 bg-pale-pink p-lg rounded-xl card-shadow">
-          <div class="flex justify-between items-center mb-lg">
-            <h3 class="font-h3 text-h3">支出趋势</h3>
-            <span class="text-xs text-text-sub">近 6 个月</span>
+          <div class="flex justify-between items-center mb-lg flex-wrap gap-2">
+            <h3 class="font-h3 text-h3">收支趋势</h3>
+            <div class="flex gap-3 text-xs">
+              <span class="flex items-center gap-1 text-text-sub"><span class="w-2.5 h-2.5 rounded-full" style="background:#7DD3C0"></span>收入</span>
+              <span class="flex items-center gap-1 text-text-sub"><span class="w-2.5 h-2.5 rounded-full" style="background:#FFA09B"></span>支出</span>
+            </div>
           </div>
           <div class="h-56 relative w-full">
             <svg id="trend-svg" class="w-full h-full" viewBox="0 0 600 200" preserveAspectRatio="none"></svg>
@@ -97,111 +104,168 @@
 
   <script src="../assets/js/store.js"></script>
   <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/api.js"></script>
   <script src="../assets/js/app.js"></script>
   <script>
     (function () {
       var PALETTE = ['#864e5a', '#655781', '#9b4053', '#7DD3C0', '#C9B8E8', '#fbb3c1'];
+      var INCOME_COLOR = '#7DD3C0'; /* 薄荷绿（收入线） */
+      var EXPENSE_COLOR = '#FFA09B'; /* 珊瑚红（支出线） */
 
       function render() {
-        var store = FKStore.init(FKAuth.currentUser());
+        try {
         var y = FKApp.state.year;
         var m = FKApp.state.month;
-        document.getElementById('month-title').textContent = y + '年' + m + '月';
+        var labelEl = document.getElementById('month-label');
+        if (labelEl) labelEl.textContent = y + '年' + m + '月';
+        var statusEl = document.getElementById('api-status');
+        if (statusEl) statusEl.classList.add('hidden');
 
-        var totals = FKStore.totalsOfMonth(store, y, m);
-        var prev = FKStore.totalsOfMonth(store, y, m - 1);
+        FKApi.stats.get(y, m).then(function (data) {
+          var totals = data.totals;
+          var prev = data.prevTotals;
+          var rows = data.breakdown;
+          var trend = data.trend;
+          /* 数据库无数据 → 不显示金额 */
+          var noData = !totals.income && !totals.expense;
 
-        document.getElementById('stat-expense').textContent = '¥' + totals.expense.toLocaleString('zh-CN');
-        document.getElementById('stat-income').textContent = '¥' + totals.income.toLocaleString('zh-CN');
+          /* 汇总卡片 + 环比 */
+          document.getElementById('stat-expense').textContent = noData ? '—' : '¥' + totals.expense.toLocaleString('zh-CN');
+          document.getElementById('stat-income').textContent = noData ? '—' : '¥' + totals.income.toLocaleString('zh-CN');
 
-        function delta(cur, old) {
-          if (!old) return '—';
-          var d = ((cur - old) / old) * 100;
-          return (d >= 0 ? '↑ ' : '↓ ') + Math.abs(d).toFixed(1) + '%';
-        }
-        document.getElementById('stat-expense-delta').innerHTML =
-          '<span class="material-symbols-outlined text-xs">' + (totals.expense >= prev.expense ? 'arrow_upward' : 'arrow_downward') + '</span>' + delta(totals.expense, prev.expense);
-        document.getElementById('stat-income-delta').innerHTML =
-          '<span class="material-symbols-outlined text-xs">' + (totals.income >= prev.income ? 'arrow_upward' : 'arrow_downward') + '</span>' + delta(totals.income, prev.income);
+          function delta(cur, old) {
+            if (!old) return '—';
+            var d = ((cur - old) / old) * 100;
+            return (d >= 0 ? '↑ ' : '↓ ') + Math.abs(d).toFixed(1) + '%';
+          }
+          document.getElementById('stat-expense-delta').innerHTML =
+            '<span class="material-symbols-outlined text-xs">' + (totals.expense >= prev.expense ? 'arrow_upward' : 'arrow_downward') + '</span>' + delta(totals.expense, prev.expense);
+          document.getElementById('stat-income-delta').innerHTML =
+            '<span class="material-symbols-outlined text-xs">' + (totals.income >= prev.income ? 'arrow_upward' : 'arrow_downward') + '</span>' + delta(totals.income, prev.income);
 
-        var rows = FKStore.categoryBreakdown(store, y, m, 'expense');
-        var top = rows[0];
-        document.getElementById('stat-top').innerHTML = top
-          ? '<div class="w-10 h-10 rounded-full bg-pale-pink flex items-center justify-center">' +
-            '<span class="material-symbols-outlined text-primary">' + top.icon + '</span></div>' +
-            '<span class="font-h3 text-text">' + top.name + '</span>'
-          : '<span class="font-h3 text-text">暂无支出</span>';
+          /* 支出大头 */
+          var top = rows[0];
+          document.getElementById('stat-top').innerHTML = top
+            ? '<div class="w-10 h-10 rounded-full bg-pale-pink flex items-center justify-center">' +
+              '<span class="material-symbols-outlined text-primary">' + top.icon + '</span></div>' +
+              '<span class="font-h3 text-text">' + top.name + '</span>'
+            : '<span class="font-h3 text-text">暂无支出</span>';
 
-        /* 环形图 */
-        document.getElementById('donut-total').textContent = '¥' + totals.expense.toLocaleString('zh-CN');
-        var donut = document.getElementById('donut-svg');
-        var legend = document.getElementById('donut-legend');
-        donut.innerHTML = '';
-        legend.innerHTML = '';
-        if (rows.length) {
-          var offset = 0;
-          rows.forEach(function (r, i) {
-            var color = PALETTE[i % PALETTE.length];
-            var seg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            seg.setAttribute('cx', '21');
-            seg.setAttribute('cy', '21');
-            seg.setAttribute('r', '15.915');
-            seg.setAttribute('fill', 'transparent');
-            seg.setAttribute('stroke', color);
-            seg.setAttribute('stroke-width', '6');
-            seg.setAttribute('stroke-dasharray', r.percent + ' 100');
-            seg.setAttribute('stroke-dashoffset', String(-offset));
-            donut.appendChild(seg);
-            offset += r.percent;
-            legend.innerHTML +=
-              '<div class="flex items-center justify-between">' +
-              '<div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background:' + color + '"></span>' +
-              '<span class="text-body-sm text-text">' + r.name + '</span></div>' +
-              '<span class="text-body-sm font-bold">' + r.percent + '%</span></div>';
-          });
-        } else {
-          legend.innerHTML = '<p class="text-body-sm text-text-sub">本月暂无支出</p>';
-        }
+          /* 环形图（支出占比） */
+          document.getElementById('donut-total').textContent = noData ? '—' : '¥' + totals.expense.toLocaleString('zh-CN');
+          var donut = document.getElementById('donut-svg');
+          var legend = document.getElementById('donut-legend');
+          donut.innerHTML = '';
+          legend.innerHTML = '';
+          if (rows.length) {
+            var offset = 0;
+            rows.forEach(function (r, i) {
+              var color = PALETTE[i % PALETTE.length];
+              var seg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+              seg.setAttribute('cx', '21');
+              seg.setAttribute('cy', '21');
+              seg.setAttribute('r', '15.915');
+              seg.setAttribute('fill', 'transparent');
+              seg.setAttribute('stroke', color);
+              seg.setAttribute('stroke-width', '6');
+              seg.setAttribute('stroke-dasharray', r.percent + ' 100');
+              seg.setAttribute('stroke-dashoffset', String(-offset));
+              donut.appendChild(seg);
+              offset += r.percent;
+              legend.innerHTML +=
+                '<div class="flex items-center justify-between">' +
+                '<div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background:' + color + '"></span>' +
+                '<span class="text-body-sm text-text">' + r.name + '</span></div>' +
+                '<span class="text-body-sm font-bold">' + r.percent + '%</span></div>';
+            });
+          } else {
+            legend.innerHTML = '<p class="text-body-sm text-text-sub">本月暂无支出</p>';
+          }
 
-        /* 明细列表 */
-        document.getElementById('detail-list').innerHTML = rows.length
-          ? rows.map(function (r, i) {
-            var color = PALETTE[i % PALETTE.length];
-            return (
-              '<div class="p-md rounded-xl bg-surface-low flex items-center justify-between">' +
-              '<div class="flex items-center gap-md">' +
-              '<div class="w-10 h-10 rounded-lg bg-pale-pink flex items-center justify-center">' +
-              '<span class="material-symbols-outlined text-primary">' + r.icon + '</span></div>' +
-              '<div><p class="font-bold text-text">' + r.name + '</p>' +
-              '<p class="text-body-sm text-text-sub">' + r.percent + '% · ¥' + r.amount.toFixed(2) + '</p></div></div>' +
-              '<div class="w-28 h-1.5 bg-surface-container rounded-full overflow-hidden">' +
-              '<div class="h-full rounded-full" style="width:' + r.percent + '%;background:' + color + '"></div></div></div>'
-            );
-          }).join('')
-          : '<p class="text-body-sm text-text-sub">本月暂无支出</p>';
+          /* 明细列表 */
+          document.getElementById('detail-list').innerHTML = rows.length
+            ? rows.map(function (r, i) {
+              var color = PALETTE[i % PALETTE.length];
+              return (
+                '<div class="p-md rounded-xl bg-surface-low flex items-center justify-between">' +
+                '<div class="flex items-center gap-md">' +
+                '<div class="w-10 h-10 rounded-lg bg-pale-pink flex items-center justify-center">' +
+                '<span class="material-symbols-outlined text-primary">' + r.icon + '</span></div>' +
+                '<div><p class="font-bold text-text">' + r.name + '</p>' +
+                '<p class="text-body-sm text-text-sub">' + r.percent + '% · ¥' + r.amount.toFixed(2) + '</p></div></div>' +
+                '<div class="w-28 h-1.5 bg-surface-container rounded-full overflow-hidden">' +
+                '<div class="h-full rounded-full" style="width:' + r.percent + '%;background:' + color + '"></div></div></div>'
+              );
+            }).join('')
+            : '<p class="text-body-sm text-text-sub">本月暂无支出</p>';
 
-        /* 趋势折线 */
-        var months = [];
-        for (var i = 5; i >= 0; i--) {
-          var d = new Date(y, m - 1 - i, 1);
-          var mm = FKStore.totalsOfMonth(store, d.getFullYear(), d.getMonth() + 1);
-          months.push({ label: (d.getMonth() + 1) + '月', value: mm.expense });
-        }
-        var max = Math.max.apply(null, months.map(function (x) { return x.value; }).concat([1]));
-        var W = 600, H = 200, pad = 20;
-        var pts = months.map(function (x, i) {
-          return [(W / (months.length - 1)) * i, H - pad - (x.value / max) * (H - pad * 2)];
-        });
-        var path = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
-        var area = path + ' L' + W + ',' + H + ' L0,' + H + ' Z';
-        document.getElementById('trend-svg').innerHTML =
-          '<path d="' + area + '" fill="rgba(134,78,90,0.08)"></path>' +
-          '<path d="' + path + '" fill="none" stroke="#864e5a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>' +
-          months.map(function (x, i) {
-            return '<circle cx="' + pts[i][0] + '" cy="' + pts[i][1] + '" r="4" fill="#fff" stroke="#864e5a" stroke-width="2"></circle>' +
-              '<text x="' + pts[i][0] + '" y="' + (H - 4) + '" text-anchor="middle" font-size="11" fill="#8E8E8E">' + x.label + '</text>';
+          /* 收支趋势双折线（收入 + 支出） */
+          var max = Math.max.apply(null, trend.map(function (x) { return Math.max(x.income, x.expense); }).concat([1]));
+          var W = 600, H = 200, pad = 24;
+          function lineOf(key) {
+            return trend.map(function (x, i) {
+              return [(W / (trend.length - 1)) * i, H - pad - (x[key] / max) * (H - pad * 2)];
+            });
+          }
+          function pathOf(pts) {
+            return pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+          }
+          var incomePts = lineOf('income');
+          var expensePts = lineOf('expense');
+          document.getElementById('trend-svg').innerHTML =
+          /* 网格线 */
+          '<line x1="0" y1="' + (H - pad) + '" x2="' + W + '" y2="' + (H - pad) + '" stroke="#eee" stroke-width="1"></line>' +
+          '<line x1="0" y1="' + (pad) + '" x2="' + W + '" y2="' + (pad) + '" stroke="#eee" stroke-width="1"></line>' +
+          /* 收入线（薄荷绿） */
+          '<path d="' + pathOf(incomePts) + '" fill="none" stroke="' + INCOME_COLOR + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>' +
+          incomePts.map(function (p, i) {
+            return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#fff" stroke="' + INCOME_COLOR + '" stroke-width="2"></circle>';
+          }).join('') +
+          /* 支出线（珊瑚红） */
+          '<path d="' + pathOf(expensePts) + '" fill="none" stroke="' + EXPENSE_COLOR + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>' +
+          expensePts.map(function (p, i) {
+            return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#fff" stroke="' + EXPENSE_COLOR + '" stroke-width="2"></circle>';
+          }).join('') +
+          /* 月份标签 */
+          trend.map(function (x, i) {
+            return '<text x="' + ((W / (trend.length - 1)) * i) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="11" fill="#8E8E8E">' + x.label + '</text>';
           }).join('');
+        }).catch(function (e) {
+          /* 后端不可达时在页面显示明确原因（不再只靠一闪而过的 toast） */
+          var el = document.getElementById('api-status');
+          if (el) {
+            el.textContent = '数据加载失败：' + e.message + '（请确认后端已启动：http://localhost:3000）';
+            el.classList.remove('hidden');
+          }
+        });
+        } catch (err) {
+          /* 渲染异常（如页面元素缺失）显示在页面上，而不是整页白屏 */
+          var el2 = document.getElementById('api-status');
+          if (el2) {
+            el2.textContent = '页面渲染出错：' + err.message + '（请按 Ctrl+F5 强制刷新）';
+            el2.classList.remove('hidden');
+          }
+        }
       }
+
+      /* 月份按钮：统计页直接绑定（点击 → 切月 → 立即重读数据库），
+         不依赖 app.js 全局事件链，stopImmediatePropagation 防止重复切月 */
+      document.querySelectorAll('[data-month-prev]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopImmediatePropagation();
+          FKApp.monthShift(-1);
+          FKApp.saveMonth();
+          render();
+        });
+      });
+      document.querySelectorAll('[data-month-next]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopImmediatePropagation();
+          FKApp.monthShift(1);
+          FKApp.saveMonth();
+          render();
+        });
+      });
 
       document.addEventListener('fk:monthchange', render);
       render();

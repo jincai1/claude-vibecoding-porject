@@ -51,34 +51,41 @@
 
   <script src="../assets/js/store.js"></script>
   <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/api.js"></script>
   <script src="../assets/js/app.js"></script>
   <script>
     (function () {
-      var store = FKStore.init(FKAuth.currentUser());
-      var cmap = FKStore.categoryMap(store);
-      var accountName = {};
-      store.accounts.forEach(function (a) { accountName[a.id] = a.name; });
+      /* 后端数据：分类（筛选下拉）+ 账户（筛选下拉）+ 当月记录 */
+      var catsData = { expense: [], income: [] };
+      var accounts = [];
+      var recordsCache = [];
 
-      /* 筛选下拉 */
-      var catSel = document.getElementById('filter-category');
-      Object.keys(cmap).forEach(function (id) {
-        if (catSel.querySelector('option[value="' + id + '"]')) return;
-        var opt = document.createElement('option');
-        opt.value = id;
-        opt.textContent = cmap[id].name;
-        catSel.appendChild(opt);
-      });
-      var accSel = document.getElementById('filter-account');
-      store.accounts.forEach(function (a) {
-        var opt = document.createElement('option');
-        opt.value = a.id;
-        opt.textContent = a.name;
-        accSel.appendChild(opt);
-      });
+      /* 筛选下拉填充 */
+      function fillFilters() {
+        var catSel = document.getElementById('filter-category');
+        catSel.innerHTML = '<option value="">全部分类</option>';
+        ['expense', 'income'].forEach(function (t) {
+          (catsData[t] || []).forEach(function (c) {
+            if (catSel.querySelector('option[value="' + c.id + '"]')) return;
+            var opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = c.name;
+            catSel.appendChild(opt);
+          });
+        });
+        var accSel = document.getElementById('filter-account');
+        accSel.innerHTML = '<option value="">全部账户</option>';
+        accounts.forEach(function (a) {
+          var opt = document.createElement('option');
+          opt.value = a.id;
+          opt.textContent = a.name;
+          accSel.appendChild(opt);
+        });
+      }
 
       function applyFilter(list) {
-        var cat = catSel.value;
-        var acc = accSel.value;
+        var cat = document.getElementById('filter-category').value;
+        var acc = document.getElementById('filter-account').value;
         return list.filter(function (r) {
           return (!cat || r.categoryId === cat) && (!acc || r.accountId === acc);
         });
@@ -90,8 +97,7 @@
       }
 
       function render() {
-        var all = FKStore.recordsInMonth(store, FKApp.state.year, FKApp.state.month);
-        var list = applyFilter(all);
+        var list = applyFilter(recordsCache);
         document.getElementById('sum-expense').textContent = '¥' + totalOf(list, 'expense').toFixed(2);
         document.getElementById('sum-income').textContent = '¥' + totalOf(list, 'income').toFixed(2);
 
@@ -104,16 +110,17 @@
           var rows = groups[date];
           var dayExpense = totalOf(rows, 'expense');
           var items = rows.map(function (r) {
-            var cat = cmap[r.categoryId] || { name: '其他', icon: 'category' };
+            var catName = r.categoryName || '其他';
+            var catIcon = r.categoryIcon || 'category';
             var sign = r.type === 'income' ? '+' : '-';
             var color = r.type === 'income' ? 'text-income' : 'text-expense';
             return (
               '<div class="flex items-center justify-between p-md bg-white rounded-xl hover:shadow-sm transition-shadow cursor-default">' +
               '<div class="flex items-center gap-md min-w-0">' +
               '<div class="w-11 h-11 rounded-full bg-pale-pink flex items-center justify-center shrink-0">' +
-              '<span class="material-symbols-outlined text-primary">' + cat.icon + '</span></div>' +
-              '<div class="min-w-0"><p class="font-semibold text-text truncate">' + (r.note || cat.name) + '</p>' +
-              '<p class="text-body-sm text-text-sub truncate">' + cat.name + ' · ' + accountName[r.accountId] + '</p></div></div>' +
+              '<span class="material-symbols-outlined text-primary">' + catIcon + '</span></div>' +
+              '<div class="min-w-0"><p class="font-semibold text-text truncate">' + (r.note || catName) + '</p>' +
+              '<p class="text-body-sm text-text-sub truncate">' + catName + ' · ' + (r.accountName || '') + '</p></div></div>' +
               '<div class="flex items-center gap-3 shrink-0">' +
               '<span class="font-bold ' + color + '">' + sign + '¥' + r.amount.toFixed(2) + '</span>' +
               '<button data-del="' + r.id + '" title="删除" class="text-text-sub hover:text-error transition-colors p-1">' +
@@ -132,28 +139,57 @@
         document.getElementById('groups').innerHTML = html || '<p class="text-body-sm text-text-sub text-center py-xl">本月暂无记录</p>';
       }
 
-      /* 删除（PRD：编辑/删除记录 P0；此处提供删除，编辑复用记账页逻辑） */
+      /* 删除（PRD P0：编辑/删除记录） */
       document.getElementById('groups').addEventListener('click', function (e) {
         var btn = e.target.closest('[data-del]');
         if (!btn) return;
-        var id = btn.dataset.del;
         if (!confirm('确定删除这条记录吗？')) return;
-        store.records = store.records.filter(function (r) { return r.id !== id; });
-        FKStore.persist(FKAuth.currentUser(), store);
-        FKApp.toast('已删除');
-        render();
+        FKApi.records.remove(btn.dataset.del)
+          .then(function () { FKApp.toast('已删除'); loadAll(); })
+          .catch(function (err) { FKApp.toast(err.message); });
       });
 
-      catSel.addEventListener('change', render);
-      accSel.addEventListener('change', render);
+      document.getElementById('filter-category').addEventListener('change', render);
+      document.getElementById('filter-account').addEventListener('change', render);
 
+      /* 导出 CSV（数据来自数据库） */
       document.getElementById('export-btn').addEventListener('click', function () {
-        FKStore.exportExcel(store, FKApp.state.year, FKApp.state.month);
+        var lines = ['日期,类型,分类,账户,金额,备注'];
+        recordsCache.forEach(function (r) {
+          lines.push([
+            r.date, r.type === 'income' ? '收入' : '支出',
+            r.categoryName || '', r.accountName || '', r.amount, (r.note || '').replace(/[\r\n,]/g, ' '),
+          ].join(','));
+        });
+        var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = '财务管家_' + FKApp.state.year + '-' + String(FKApp.state.month).padStart(2, '0') + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
         FKApp.toast('已导出当前月份报表');
       });
 
-      document.addEventListener('fk:monthchange', render);
-      render();
+      /* 加载：分类 + 账户 + 当月记录 */
+      function loadAll() {
+        Promise.all([
+          FKApi.categories.list(),
+          FKApi.accounts.list(),
+          FKApi.records.list(FKApp.state.year, FKApp.state.month),
+        ]).then(function (results) {
+          catsData = results[0] || { expense: [], income: [] };
+          accounts = results[1].accounts || [];
+          recordsCache = results[2].records || [];
+          fillFilters();
+          render();
+        }).catch(function (e) { FKApp.toast(e.message); });
+      }
+
+      document.addEventListener('fk:monthchange', loadAll);
+      loadAll();
     })();
   </script>
 </body>

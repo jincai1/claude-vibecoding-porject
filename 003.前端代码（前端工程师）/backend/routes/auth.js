@@ -124,7 +124,32 @@ router.post('/login', async (req, res) => {
 
 /* ---------- 会话校验（前端带 Bearer token 调本接口验证登录态） ---------- */
 router.get('/me', requireAuth, async (req, res) => {
-  res.json({ user: req.user });
+  try {
+    const [rows] = await pool.query(
+      'SELECT id, username, avatar_url FROM users WHERE id = ? LIMIT 1',
+      [req.user.id]
+    );
+    if (!rows.length) return res.status(401).json({ error: '用户不存在' });
+    res.json({ user: { id: rows[0].id, username: rows[0].username, avatarUrl: rows[0].avatar_url || '' } });
+  } catch (err) {
+    console.error('[me]', err);
+    res.status(500).json({ error: '服务器内部错误' });
+  }
+});
+
+/* ---------- 头像上传（PRD：设置页修改头像，存到数据库） ---------- */
+router.put('/avatar', requireAuth, async (req, res) => {
+  const { avatar } = req.body || {};
+  if (!avatar || typeof avatar !== 'string' || !avatar.startsWith('data:image/')) {
+    return res.status(400).json({ error: '头像数据无效' });
+  }
+  try {
+    await pool.query('UPDATE users SET avatar_url = ? WHERE id = ?', [avatar, req.user.id]);
+    res.json({ ok: true, avatarUrl: avatar });
+  } catch (err) {
+    console.error('[avatar]', err);
+    res.status(500).json({ error: '服务器内部错误' });
+  }
 });
 
 module.exports = router;

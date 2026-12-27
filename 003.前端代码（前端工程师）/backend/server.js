@@ -9,6 +9,10 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const authRouter = require('./routes/auth');
+const accountsRouter = require('./routes/accounts');
+const categoriesRouter = require('./routes/categories');
+const statsRouter = require('./routes/stats');
+const recordsRouter = require('./routes/records');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -21,6 +25,18 @@ app.get('/api/health', (req, res) => res.json({ ok: true }));
 
 /* 账号路由：/api/auth/register | /api/auth/login | /api/auth/me */
 app.use('/api/auth', authRouter);
+
+/* 账户路由（PRD 3.2.3）：/api/accounts */
+app.use('/api/accounts', accountsRouter);
+
+/* 分类路由（PRD 3.2.2）：/api/categories */
+app.use('/api/categories', categoriesRouter);
+
+/* 统计路由（PRD 3.2.4）：/api/stats?year=&month= */
+app.use('/api/stats', statsRouter);
+
+/* 记账路由（PRD 3.2.1）：/api/records */
+app.use('/api/records', recordsRouter);
 
 /* 404 与错误兜底 */
 app.use((req, res) => res.status(404).json({ error: '接口不存在' }));

@@ -68,20 +68,16 @@
 
   <script src="../assets/js/store.js"></script>
   <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/api.js"></script>
   <script src="../assets/js/app.js"></script>
   <script>
     document.getElementById('username').textContent = FKAuth.currentUser();
 
-    /* ---------- 头像：点击选择本地图片（纯前端） ---------- */
+    /* ---------- 头像：从后端加载 + 上传到数据库 ---------- */
     (function () {
       var fileInput = document.getElementById('avatar-file');
       var avatarImg = document.getElementById('avatar-img');
       var avatarIcon = document.getElementById('avatar-icon');
-
-      /* 头像数据按账号隔离存储（与 store.js 键命名一致） */
-      function avatarKey() {
-        return 'financekeeper.v1.avatar.' + FKAuth.currentUser();
-      }
 
       function paintAvatar(dataUrl) {
         if (dataUrl) {
@@ -94,17 +90,17 @@
         }
       }
 
-      /* 读取已保存的头像 */
-      try {
-        paintAvatar(localStorage.getItem(avatarKey()));
-      } catch (e) { /* localStorage 不可用：保持默认图标 */ }
+      /* 页面加载时从后端拉取当前用户头像 */
+      FKApi.me().then(function (data) {
+        paintAvatar(data.user.avatarUrl || '');
+      }).catch(function () { /* 未登录或后端不可达：保持默认图标 */ });
 
       /* 打开文件选择器 */
       function pick() { fileInput.click(); }
       document.getElementById('avatar-btn').addEventListener('click', pick);
       document.getElementById('change-avatar-btn').addEventListener('click', pick);
 
-      /* 选中图片 → 居中裁成 128x128 正方形（object-cover 视觉等价，压缩后便于存储） */
+      /* 选中图片 → 裁成 128x128 → 上传到后端存数据库 */
       fileInput.addEventListener('change', function () {
         var file = this.files && this.files[0];
         if (!file) return;
@@ -121,25 +117,20 @@
             canvas.width = size;
             canvas.height = size;
             var ctx = canvas.getContext('2d');
-            /* 居中裁剪到正方形 */
             var side = Math.min(img.width, img.height);
             ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
             var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-            try {
-              localStorage.setItem(avatarKey(), dataUrl);
-            } catch (e) {
-              FKApp.toast('存储空间不足，头像本次修改未能保存');
-              return;
-            }
-            paintAvatar(dataUrl);
-            FKApp.toast('头像已更新');
+            /* 上传到后端（存 users.avatar_url） */
+            FKApi.uploadAvatar(dataUrl)
+              .then(function () { paintAvatar(dataUrl); FKApp.toast('头像已更新'); })
+              .catch(function (e) { FKApp.toast(e.message || '头像上传失败'); });
           };
           img.onerror = function () { FKApp.toast('图片读取失败'); };
           img.src = reader.result;
         };
         reader.onerror = function () { FKApp.toast('图片读取失败'); };
         reader.readAsDataURL(file);
-        this.value = ''; /* 允许连续两次选同一张图 */
+        this.value = '';
       });
     })();
 

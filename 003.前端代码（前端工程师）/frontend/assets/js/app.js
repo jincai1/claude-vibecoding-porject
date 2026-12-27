@@ -78,64 +78,60 @@
     state.month = d.getMonth() + 1;
   }
 
-  /* ---------- 月度概览（PRD 3.2.4） ---------- */
+  /* ---------- 月度概览（PRD 3.2.4，数据来自数据库） ---------- */
   function renderSummary(user, state2) {
-    var store = FKStore.init(user);
-    var totals = FKStore.totalsOfMonth(store, state.year, state.month);
-    var prev = FKStore.totalsOfMonth(store, state.year, state.month - 1);
+    /* 首页专属元素；其他页面（统计等）无 total-income 时直接跳过 */
+    if (!document.getElementById('total-income')) return;
     document.title = monthLabel() + ' - 财务管家';
-
     document.getElementById('month-label').textContent = monthLabel();
-    document.getElementById('total-income').textContent = '¥' + totals.income.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
-    document.getElementById('total-expense').textContent = '¥' + totals.expense.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
-    document.getElementById('total-balance').textContent = '¥' + totals.balance.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
 
-    var incomeDelta = prev.income ? ((totals.income - prev.income) / prev.income) * 100 : null;
-    var expenseDelta = prev.expense ? ((totals.expense - prev.expense) / prev.expense) * 100 : null;
-    document.getElementById('income-delta').textContent =
-      incomeDelta === null ? '上月无收入' : (incomeDelta >= 0 ? '↑ ' : '↓ ') + Math.abs(incomeDelta).toFixed(1) + '%';
+    FKApi.stats.get(state.year, state.month).then(function (data) {
+      var totals = data.totals;
+      var prev = data.prevTotals;
+      document.getElementById('total-income').textContent = '¥' + totals.income.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+      document.getElementById('total-expense').textContent = '¥' + totals.expense.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+      document.getElementById('total-balance').textContent = '¥' + (totals.income - totals.expense).toLocaleString('zh-CN', { minimumFractionDigits: 2 });
 
-    /* 顶栏头像（与设置页同键，按账号隔离） */
-    var headerAvatar = document.getElementById('header-avatar');
-    if (headerAvatar) {
-      try {
-        var dataUrl = localStorage.getItem('financekeeper.v1.avatar.' + user);
-        if (dataUrl) {
-          headerAvatar.src = dataUrl;
-          headerAvatar.classList.remove('hidden');
-          var icon = document.getElementById('header-avatar-icon');
-          if (icon) icon.classList.add('hidden');
-        }
-      } catch (e) { /* 忽略：保持默认图标 */ }
-    }
-    document.getElementById('expense-delta').textContent =
-      expenseDelta === null ? '上月无支出' : (expenseDelta >= 0 ? '↑ ' : '↓ ') + Math.abs(expenseDelta).toFixed(1) + '%';
+      function delta(cur, old) {
+        if (!old) return '上月无数据';
+        var d = ((cur - old) / old) * 100;
+        return (d >= 0 ? '↑ ' : '↓ ') + Math.abs(d).toFixed(1) + '%';
+      }
+      document.getElementById('income-delta').textContent = delta(totals.income, prev.income);
+      document.getElementById('expense-delta').textContent = delta(totals.expense, prev.expense);
+    }).catch(function () { /* 后端不可达：保持占位 */ });
   }
 
-  /* ---------- 首页：最近记录 ---------- */
+  /* ---------- 首页：最近记录（数据来自数据库） ---------- */
   function renderRecent(user) {
-    var store = FKStore.init(user);
-    var records = FKStore.recordsInMonth(store, state.year, state.month).slice(0, 6);
-    var cmap = FKStore.categoryMap(store);
+    if (!document.getElementById('recent-list')) return; /* 仅首页 */
     var list = document.getElementById('recent-list');
-    if (!records.length) {
-      list.innerHTML = '<p class="text-body-sm text-text-sub p-lg text-center">本月还没有记录，点击「记一笔」开始</p>';
-      return;
-    }
-    list.innerHTML = records.map(function (r) {
-      var cat = cmap[r.categoryId] || { name: '其他', icon: 'category' };
-      var sign = r.type === 'income' ? '+' : '-';
-      var color = r.type === 'income' ? 'text-income' : 'text-expense';
-      return (
-        '<div class="flex items-center justify-between p-md hover:bg-white/60 transition-colors border-b border-outline-variant/20">' +
-        '<div class="flex items-center gap-md">' +
-        '<div class="w-10 h-10 rounded-full bg-pale-pink flex items-center justify-center">' +
-        '<span class="material-symbols-outlined text-primary">' + cat.icon + '</span></div>' +
-        '<div><p class="font-semibold text-text">' + (r.note || cat.name) + '</p>' +
-        '<p class="text-body-sm text-text-sub">' + cat.name + ' · ' + r.date.slice(5) + '</p></div></div>' +
-        '<span class="font-bold ' + color + '">' + sign + '¥' + r.amount.toFixed(2) + '</span></div>'
-      );
-    }).join('');
+    list.innerHTML = '<p class="text-body-sm text-text-sub p-lg text-center">加载中…</p>';
+
+    FKApi.records.list(state.year, state.month).then(function (data) {
+      var records = (data.records || []).slice(0, 6);
+      if (!records.length) {
+        list.innerHTML = '<p class="text-body-sm text-text-sub p-lg text-center">本月还没有记录，点击「记一笔」开始</p>';
+        return;
+      }
+      list.innerHTML = records.map(function (r) {
+        var catName = r.categoryName || '其他';
+        var catIcon = r.categoryIcon || 'category';
+        var sign = r.type === 'income' ? '+' : '-';
+        var color = r.type === 'income' ? 'text-income' : 'text-expense';
+        return (
+          '<div class="flex items-center justify-between p-md hover:bg-white/60 transition-colors border-b border-outline-variant/20">' +
+          '<div class="flex items-center gap-md">' +
+          '<div class="w-10 h-10 rounded-full bg-pale-pink flex items-center justify-center">' +
+          '<span class="material-symbols-outlined text-primary">' + catIcon + '</span></div>' +
+          '<div><p class="font-semibold text-text">' + (r.note || catName) + '</p>' +
+          '<p class="text-body-sm text-text-sub">' + catName + ' · ' + r.date.slice(5) + '</p></div></div>' +
+          '<span class="font-bold ' + color + '">' + sign + '¥' + r.amount.toFixed(2) + '</span></div>'
+        );
+      }).join('');
+    }).catch(function () {
+      list.innerHTML = '<p class="text-body-sm text-text-sub p-lg text-center">数据加载失败，请确认后端已启动</p>';
+    });
   }
 
   /* ---------- 表单提交（记账/注册等页面共用） ---------- */

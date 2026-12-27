@@ -87,12 +87,16 @@
 
   <script src="../assets/js/store.js"></script>
   <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/api.js"></script>
   <script src="../assets/js/app.js"></script>
   <script>
     (function () {
       var currentType = 'expense';
       var selectedCategory = null;
       var selectedAccount = null;
+      /* 后端数据 */
+      var accounts = [];
+      var catsData = { expense: [], income: [] };
 
       var grid = document.getElementById('category-grid');
       var accountList = document.getElementById('account-list');
@@ -107,10 +111,14 @@
         });
       }
 
+      /* 分类网格：从后端数据渲染（数据库里的分类，含用户自定义的） */
       function paintCategories() {
-        /* 用当前账号的自定义分类（含在账户页新增的分类），无则回退默认 */
-        var userCats = FKStore.init(FKAuth.currentUser()).categories[currentType] || [];
-        var cats = userCats.length ? userCats : FKStore.defaultCategories[currentType];
+        var cats = catsData[currentType] || [];
+        if (!cats.length) {
+          grid.innerHTML = '<p class="text-body-sm text-text-sub col-span-full text-center py-lg">暂无分类，请先在账户页添加</p>';
+          selectedCategory = null;
+          return;
+        }
         grid.innerHTML = cats.map(function (c) {
           return (
             '<button type="button" data-cat="' + c.id + '" class="cat-btn flex flex-col items-center gap-2">' +
@@ -120,24 +128,35 @@
           );
         }).join('');
         selectedCategory = cats[0].id;
-        grid.querySelector('[data-cat="' + selectedCategory + '"]').classList.add('selected');
+        var first = grid.querySelector('[data-cat="' + selectedCategory + '"]');
+        if (first) first.querySelector('div').className =
+          'w-14 h-14 rounded-full bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20';
       }
 
+      /* 支付账户列表：从后端数据渲染 */
+      var ACCOUNT_ICONS = { cash: 'account_balance_wallet', wechat: 'chat_bubble', alipay: 'account_balance', bank: 'credit_card' };
       function paintAccounts() {
-        var store = FKStore.init(FKAuth.currentUser());
-        accountList.innerHTML = store.accounts.map(function (a) {
-          var icons = { cash: 'account_balance_wallet', wechat: 'chat_bubble', alipay: 'account_balance', bank: 'credit_card' };
+        if (!accounts.length) {
+          accountList.innerHTML = '<p class="text-body-sm text-text-sub">暂无账户，请先在账户页添加</p>';
+          selectedAccount = null;
+          return;
+        }
+        accountList.innerHTML = accounts.map(function (a) {
           return (
             '<div data-account="' + a.id + '" class="account-row flex items-center justify-between p-4 bg-white rounded-xl border border-outline-variant/40 cursor-pointer hover:border-primary transition-colors">' +
             '<div class="flex items-center gap-3">' +
             '<div class="w-10 h-10 rounded-lg bg-surface-low flex items-center justify-center">' +
-            '<span class="material-symbols-outlined text-primary">' + (icons[a.type] || 'account_balance') + '</span></div>' +
+            '<span class="material-symbols-outlined text-primary">' + (ACCOUNT_ICONS[a.type] || 'account_balance') + '</span></div>' +
             '<span class="font-medium">' + a.name + '</span></div>' +
             '<span class="material-symbols-outlined text-primary check hidden">check_circle</span></div>'
           );
         }).join('');
-        selectedAccount = store.accounts[0].id;
-        accountList.querySelector('[data-account="' + selectedAccount + '"] .check').classList.remove('hidden');
+        selectedAccount = accounts[0].id;
+        var first = accountList.querySelector('[data-account="' + selectedAccount + '"]');
+        if (first) {
+          first.classList.add('border-primary', 'bg-pale-pink');
+          first.querySelector('.check').classList.remove('hidden');
+        }
       }
 
       grid.addEventListener('click', function (e) {
@@ -177,26 +196,41 @@
         var btn = this;
 
         if (!amount || amount <= 0) { FKApp.toast('请输入有效金额'); return; }
+        if (!selectedCategory) { FKApp.toast('请选择分类'); return; }
+        if (!selectedAccount) { FKApp.toast('请选择支付账户'); return; }
 
         btn.disabled = true;
-        var store = FKStore.init(FKAuth.currentUser());
-        store.records.push({
-          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        /* 记录写入数据库（统计页等数据从此而来） */
+        FKApi.records.create({
           type: currentType,
-          categoryId: selectedCategory,
           amount: amount,
+          categoryId: selectedCategory,
           accountId: selectedAccount,
           date: date,
           note: note,
+        }).then(function () {
+          FKApp.toast('保存成功');
+          setTimeout(function () { location.href = 'dashboard.html'; }, 600);
+        }).catch(function (e) {
+          btn.disabled = false;
+          FKApp.toast(e.message || '保存失败');
         });
-        FKStore.persist(FKAuth.currentUser(), store);
-        FKApp.toast('保存成功');
-        setTimeout(function () { location.href = 'dashboard.html'; }, 600);
       });
 
-      paintType();
-      paintCategories();
-      paintAccounts();
+      /* 从后端加载分类和账户 */
+      function loadData() {
+        return Promise.all([
+          FKApi.accounts.list(),
+          FKApi.categories.list(),
+        ]).then(function (results) {
+          accounts = results[0].accounts || [];
+          catsData = results[1] || { expense: [], income: [] };
+          paintType();
+          paintCategories();
+          paintAccounts();
+        });
+      }
+      loadData();
     })();
   </script>
 

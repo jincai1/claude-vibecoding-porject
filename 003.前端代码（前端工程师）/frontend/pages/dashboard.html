@@ -98,27 +98,45 @@
 
   <script src="../assets/js/store.js"></script>
   <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/api.js"></script>
   <script src="../assets/js/app.js"></script>
   <script>
-    /* 首页分类条 */
-    function renderCategoryBars() {
-      var store = FKStore.init(FKAuth.currentUser());
-      var rows = FKStore.categoryBreakdown(store, FKApp.state.year, FKApp.state.month, 'expense').slice(0, 5);
-      var el = document.getElementById('category-bars');
-      if (!rows.length) {
-        el.innerHTML = '<p class="text-body-sm text-text-sub">本月暂无支出</p>';
-        return;
+    /* 顶栏头像：从后端加载 */
+    FKApi.me().then(function (data) {
+      var avatarUrl = data.user.avatarUrl;
+      var img = document.getElementById('header-avatar');
+      var icon = document.getElementById('header-avatar-icon');
+      if (avatarUrl && img && icon) {
+        img.src = avatarUrl;
+        img.classList.remove('hidden');
+        icon.classList.add('hidden');
       }
-      el.innerHTML = rows.map(function (r, i) {
-        var colors = ['#864e5a', '#655781', '#9b4053', '#7DD3C0', '#C9B8E8'];
-        return (
-          '<div>' +
-          '<div class="flex justify-between mb-sm"><span class="text-body-sm font-medium">' + r.name + '</span>' +
-          '<span class="text-body-sm font-bold">' + r.percent + '%</span></div>' +
-          '<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">' +
-          '<div class="h-full rounded-full" style="width:' + r.percent + '%;background:' + colors[i % colors.length] + '"></div></div></div>'
-        );
-      }).join('');
+    }).catch(function () { /* 未登录或后端不可达：保持默认图标 */ });
+
+    /* 首页分类条（数据来自数据库） */
+    function renderCategoryBars() {
+      var el = document.getElementById('category-bars');
+      if (!el) return;
+      el.innerHTML = '<p class="text-body-sm text-text-sub">加载中…</p>';
+      FKApi.stats.get(FKApp.state.year, FKApp.state.month).then(function (data) {
+        var rows = (data.breakdown || []).slice(0, 5);
+        if (!rows.length) {
+          el.innerHTML = '<p class="text-body-sm text-text-sub">本月暂无支出</p>';
+          return;
+        }
+        el.innerHTML = rows.map(function (r, i) {
+          var colors = ['#864e5a', '#655781', '#9b4053', '#7DD3C0', '#C9B8E8'];
+          return (
+            '<div>' +
+            '<div class="flex justify-between mb-sm"><span class="text-body-sm font-medium">' + r.name + '</span>' +
+            '<span class="text-body-sm font-bold">' + r.percent + '%</span></div>' +
+            '<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">' +
+            '<div class="h-full rounded-full" style="width:' + r.percent + '%;background:' + colors[i % colors.length] + '"></div></div></div>'
+          );
+        }).join('');
+      }).catch(function () {
+        el.innerHTML = '<p class="text-body-sm text-text-sub">数据加载失败</p>';
+      });
     }
     renderCategoryBars();
     document.addEventListener('fk:monthchange', renderCategoryBars);
