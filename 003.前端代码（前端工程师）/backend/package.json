@@ -1,0 +1,16 @@
+{
+  "name": "financekeeper-backend",
+  "version": "1.0.0",
+  "description": "财务管家后端（Express + MySQL）：登录/注册接口",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mysql2": "^3.11.0"
+  }
+}

@@ -42,7 +42,7 @@ frontend/
 
 - **导航**：`app.js` 的 `NAV` 数组是全站唯一导航定义，侧栏（≥md）与移动底栏（<md）由 `mountShell()` 注入，避免各页重复 markup；当前页自动高亮。
 - **账号隔离（PRD 3.2.0）**：数据键 `financekeeper.v1.data.<用户名>`，A 账号看不到 B 账号数据。
-- **密码安全（PRD 4.3）**：只存「SHA-256(密码+盐)」哈希与随机盐，永不存明文；非安全上下文（file://）下降级为简单哈希。
+- **账号对接后端**：`auth.js` 调用 backend Express 服务（`/api/auth/register`、`/api/auth/login`），token 存本机会话，后端负责密码哈希（PRD 4.3 安全边界已上移到服务端）。后端地址默认 `http://localhost:3000`，可用 localStorage 键 `FK_API_BASE` 覆盖。
 - **localStorage 不可用**时静默降级为内存态（刷新丢失），不加报错。
 - **图表**：手绘 SVG（趋势折线 / 分类环形），配表格化图例；角色色走 Tailwind 令牌（`primary`/`income`/`expense`），不用品牌浅色直接画数据标记。
 - **[hidden] 兜底**：`style.css` 显式声明 `[hidden]{display:none!important}`，防止 flex/grid 容器压过 hidden 属性。
