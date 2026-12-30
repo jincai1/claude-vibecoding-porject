@@ -10,13 +10,14 @@
   var PREFIX = 'financekeeper.v1.';
   var SESSION_KEY = PREFIX + 'session';
 
-  var API_BASE = (function () {
-    try {
-      return localStorage.getItem('FK_API_BASE') || 'http://localhost:3000';
-    } catch (e) {
-      return 'http://localhost:3000';
-    }
-  })();
+  /* ============================================================
+     后端端口配置（一处修改即可切换后端，无需控制台操作）
+       Express 版（003/backend）：3000
+       Java 版  （005/Java）   ：8080
+     改这一行，重启页面即生效
+     ============================================================ */
+  var FK_API_PORT = '8080'; /* 当前指向 Java 后端 */
+  var API_BASE = 'http://localhost:' + FK_API_PORT;
 
   function getToken() {
     try {

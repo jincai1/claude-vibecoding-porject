@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>用户管理 - 财务管家后台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body class="bg-cream text-text font-sans min-h-screen">
+  <main class="pt-20 min-h-screen px-4 md:px-lg pb-24 md:pb-12 md:pl-60">
+    <div class="max-w-6xl mx-auto mt-lg">
+      <h1 class="font-h1 text-h1 mb-xl">用户管理</h1>
+      <div class="bg-white rounded-xl overflow-hidden card-shadow border border-outline-variant/20">
+        <table class="w-full text-left">
+          <thead class="bg-surface-low text-text-sub text-sm">
+            <tr>
+              <th class="px-lg py-md font-label uppercase">用户名</th>
+              <th class="px-lg py-md font-label uppercase">注册时间</th>
+              <th class="px-lg py-md font-label uppercase text-center">账户</th>
+              <th class="px-lg py-md font-label uppercase text-center">分类</th>
+              <th class="px-lg py-md font-label uppercase text-center">记账</th>
+              <th class="px-lg py-md font-label uppercase text-right">累计支出</th>
+              <th class="px-lg py-md font-label uppercase text-right">累计收入</th>
+              <th class="px-lg py-md"></th>
+            </tr>
+          </thead>
+          <tbody id="user-rows" class="divide-y divide-outline-variant/15"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/admin.js"></script>
+  <script>
+    (function () {
+      AdminApi.users.list().then(function (data) {
+        var rows = document.getElementById('user-rows');
+        if (!data.users.length) {
+          rows.innerHTML = '<tr><td colspan="8" class="text-center py-xl text-text-sub">暂无注册用户</td></tr>';
+          return;
+        }
+        rows.innerHTML = data.users.map(function (u) {
+          return (
+            '<tr class="hover:bg-surface-low/50 transition-colors">' +
+            '<td class="px-lg py-md font-semibold">' + u.username + '</td>' +
+            '<td class="px-lg py-md text-text-sub">' + (u.createdAt || '').slice(0, 16).replace('T', ' ') + '</td>' +
+            '<td class="px-lg py-md text-center">' + u.accountCount + '</td>' +
+            '<td class="px-lg py-md text-center">' + u.categoryCount + '</td>' +
+            '<td class="px-lg py-md text-center">' + u.recordCount + '</td>' +
+            '<td class="px-lg py-md text-right font-bold text-expense">¥' + u.totalExpense.toFixed(2) + '</td>' +
+            '<td class="px-lg py-md text-right font-bold text-income">¥' + u.totalIncome.toFixed(2) + '</td>' +
+            '<td class="px-lg py-md text-right"><a href="admin-user-detail.html?userId=' + u.id + '" class="text-primary font-semibold hover:underline">详情 →</a></td>' +
+            '</tr>'
+          );
+        }).join('');
+      }).catch(function (e) {
+        document.getElementById('user-rows').innerHTML =
+          '<tr><td colspan="8" class="text-center py-xl text-error">加载失败：' + e.message + '</td></tr>';
+      });
+    })();
+  </script>
+</body>
+</html>

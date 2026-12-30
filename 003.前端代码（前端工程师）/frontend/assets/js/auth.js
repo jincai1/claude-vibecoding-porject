@@ -11,14 +11,9 @@
   var PREFIX = 'financekeeper.v1.';
   var SESSION_KEY = PREFIX + 'session';
 
-  /* 后端地址：默认本机 3000 端口；可用 localStorage FK_API_BASE 覆盖 */
-  var API_BASE = (function () {
-    try {
-      return localStorage.getItem('FK_API_BASE') || 'http://localhost:3000';
-    } catch (e) {
-      return 'http://localhost:3000';
-    }
-  })();
+  /* 后端端口（与 api.js 同一处配置：8080=Java，3000=Express） */
+  var FK_API_PORT = '8080';
+  var API_BASE = 'http://localhost:' + FK_API_PORT;
 
   var USERNAME_RE = /^[\u4e00-\u9fa5A-Za-z0-9_]{2,20}$/;
 

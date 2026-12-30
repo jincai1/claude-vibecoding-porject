@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.financekeeper.mapper.CategoryMapper">
+
+    <!-- 有效分类（排除软删）；「其他」永远排最后（is_other ASC） -->
+    <select id="selectActiveByUser" resultType="com.financekeeper.entity.Category">
+        SELECT id, user_id, type, name, icon, is_other, deleted_at, created_at, updated_at
+        FROM categories
+        WHERE user_id = #{userId} AND deleted_at IS NULL
+        <if test="type != null and type != ''">
+            AND type = #{type}
+        </if>
+        ORDER BY is_other ASC, id
+    </select>
+
+    <select id="selectByIdAndUser" resultType="com.financekeeper.entity.Category">
+        SELECT id, user_id, type, name, icon, is_other, deleted_at, created_at, updated_at
+        FROM categories
+        WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL LIMIT 1
+    </select>
+
+    <!-- 该账号同类型「其他」分类（删除分类时记录归入目标） -->
+    <select id="selectOther" resultType="com.financekeeper.entity.Category">
+        SELECT id, user_id, type, name, icon, is_other, deleted_at, created_at, updated_at
+        FROM categories
+        WHERE user_id = #{userId} AND type = #{type} AND is_other = 1
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.financekeeper.entity.Category" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO categories (user_id, type, name, icon, is_other)
+        VALUES (#{userId}, #{type}, #{name}, #{icon}, #{isOther})
+    </insert>
+
+    <update id="update" parameterType="com.financekeeper.entity.Category">
+        UPDATE categories SET name = #{name}, icon = #{icon}
+        WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <!-- 软删除 -->
+    <update id="softDelete">
+        UPDATE categories SET deleted_at = NOW() WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <!-- 删除分类时记录归入「其他」 -->
+    <update id="reassignRecordsToOther">
+        UPDATE records SET category_id = #{otherId}
+        WHERE user_id = #{userId} AND category_id = #{categoryId}
+    </update>
+
+</mapper>

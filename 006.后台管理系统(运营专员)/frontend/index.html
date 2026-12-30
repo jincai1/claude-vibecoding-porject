@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>财务管家后台</title>
+</head>
+<body>
+  <script src="./assets/js/api.js"></script>
+  <script src="./assets/js/admin.js"></script>
+  <script>
+    /* 根入口：管理员已登录直达总览，未登录跳登录页（与用户端 index.html 同模式） */
+    location.replace(window.AdminApi.isLoggedIn() ? 'pages/admin-dashboard.html' : 'pages/admin-login.html');
+  </script>
+</body>
+</html>

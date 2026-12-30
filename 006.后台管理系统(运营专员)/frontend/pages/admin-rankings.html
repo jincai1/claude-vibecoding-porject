@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数据排行 - 财务管家后台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body class="bg-cream text-text font-sans min-h-screen">
+  <main class="pt-20 min-h-screen px-4 md:px-lg pb-24 md:pb-12 md:pl-60">
+    <div class="max-w-6xl mx-auto mt-lg">
+      <h1 class="font-h1 text-h1 mb-xl">数据排行</h1>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-xl">
+        <!-- 分类排行 -->
+        <div class="bg-white rounded-xl p-lg card-shadow border border-outline-variant/20">
+          <h3 class="font-h3 text-h3 mb-lg">支出分类排行 Top 10（全平台）</h3>
+          <div id="cat-list" class="space-y-md"></div>
+        </div>
+        <!-- 用户排行 -->
+        <div class="bg-white rounded-xl p-lg card-shadow border border-outline-variant/20">
+          <h3 class="font-h3 text-h3 mb-lg">用户支出排行</h3>
+          <div id="user-list" class="space-y-md"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/admin.js"></script>
+  <script>
+    (function () {
+      AdminApi.stats.categories().then(function (data) {
+        var el = document.getElementById('cat-list');
+        if (!data.categories.length) {
+          el.innerHTML = '<p class="text-body-sm text-text-sub text-center py-lg">暂无支出</p>';
+          return;
+        }
+        el.innerHTML = data.categories.map(function (c, i) {
+          return (
+            '<div class="p-md rounded-xl bg-surface-low flex items-center justify-between">' +
+            '<div class="flex items-center gap-3 min-w-0">' +
+            '<span class="w-6 h-6 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">' + (i + 1) + '</span>' +
+            '<span class="material-symbols-outlined text-text-sub">' + c.icon + '</span>' +
+            '<div class="min-w-0"><p class="font-semibold truncate">' + c.name + '</p>' +
+            '<p class="text-body-sm text-text-sub">' + c.count + ' 笔</p></div></div>' +
+            '<div class="text-right shrink-0 ml-3">' +
+            '<p class="font-bold text-expense">¥' + c.amount.toFixed(2) + '</p>' +
+            '<p class="text-body-sm text-text-sub">' + c.percent + '%</p></div></div>'
+          );
+        }).join('');
+      }).catch(function () {});
+
+      AdminApi.stats.users().then(function (data) {
+        var el = document.getElementById('user-list');
+        if (!data.users.length) {
+          el.innerHTML = '<p class="text-body-sm text-text-sub text-center py-lg">暂无用户</p>';
+          return;
+        }
+        el.innerHTML = data.users.map(function (u, i) {
+          return (
+            '<div class="p-md rounded-xl bg-surface-low flex items-center justify-between">' +
+            '<div class="flex items-center gap-3 min-w-0">' +
+            '<span class="w-6 h-6 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">' + (i + 1) + '</span>' +
+            '<div class="min-w-0"><p class="font-semibold truncate">' + u.username + '</p>' +
+            '<p class="text-body-sm text-text-sub">' + u.count + ' 笔记录</p></div></div>' +
+            '<div class="text-right shrink-0 ml-3">' +
+            '<p class="font-bold text-expense">¥' + u.expense.toFixed(2) + '</p>' +
+            '<p class="text-body-sm text-income">收入 ¥' + u.income.toFixed(2) + '</p></div></div>'
+          );
+        }).join('');
+      }).catch(function () {});
+    })();
+  </script>
+</body>
+</html>

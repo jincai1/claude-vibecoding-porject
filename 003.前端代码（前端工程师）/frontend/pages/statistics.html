@@ -234,7 +234,7 @@
           /* 后端不可达时在页面显示明确原因（不再只靠一闪而过的 toast） */
           var el = document.getElementById('api-status');
           if (el) {
-            el.textContent = '数据加载失败：' + e.message + '（请确认后端已启动：http://localhost:3000）';
+            el.textContent = '数据加载失败：' + e.message + '（请确认后端已启动：当前端口 8080）';
             el.classList.remove('hidden');
           }
         });

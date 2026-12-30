@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.financekeeper.mapper.FinanceRecordMapper">
+
+    <!-- 当月记录（JOIN 分类/账户名，倒序） -->
+    <select id="selectByMonth" resultType="com.financekeeper.entity.FinanceRecord">
+        SELECT r.id, r.user_id, r.type, r.amount, r.category_id, r.account_id,
+               r.record_date, r.note, r.created_at, r.updated_at,
+               c.name AS category_name, c.icon AS category_icon,
+               a.name AS account_name
+        FROM records r
+        LEFT JOIN categories c ON c.id = r.category_id
+        LEFT JOIN accounts a ON a.id = r.account_id
+        WHERE r.user_id = #{userId} AND r.record_date BETWEEN #{start} AND #{end}
+        ORDER BY r.record_date DESC, r.id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.financekeeper.entity.FinanceRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO records (user_id, type, amount, category_id, account_id, record_date, note)
+        VALUES (#{userId}, #{type}, #{amount}, #{categoryId}, #{accountId}, #{recordDate}, #{note})
+    </insert>
+
+    <delete id="deleteByIdAndUser">
+        DELETE FROM records WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+    <!-- 某月收支合计 → {income, expense} -->
+    <select id="sumMonth" resultType="java.util.Map">
+        SELECT
+            COALESCE(SUM(CASE WHEN type = 'income'  THEN amount END), 0) AS income,
+            COALESCE(SUM(CASE WHEN type = 'expense' THEN amount END), 0) AS expense
+        FROM records
+        WHERE user_id = #{userId} AND record_date BETWEEN #{start} AND #{end}
+    </select>
+
+    <!-- 某月支出分类占比 -->
+    <select id="breakdownMonth" resultType="java.util.Map">
+        SELECT c.id, c.name, c.icon, SUM(r.amount) AS amount
+        FROM records r
+        JOIN categories c ON c.id = r.category_id
+        WHERE r.user_id = #{userId} AND r.type = 'expense'
+          AND r.record_date BETWEEN #{start} AND #{end}
+        GROUP BY c.id, c.name, c.icon
+        ORDER BY amount DESC
+    </select>
+
+    <select id="countByCategory" resultType="int">
+        SELECT COUNT(*) FROM records WHERE user_id = #{userId} AND category_id = #{categoryId}
+    </select>
+
+</mapper>

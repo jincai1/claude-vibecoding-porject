@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>管理员登录 - 财务管家后台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body class="bg-cream text-text font-sans min-h-screen flex items-center justify-center p-margin">
+  <div class="w-full max-w-sm">
+    <div class="text-center mb-xl">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white card-shadow mb-lg">
+        <span class="material-symbols-outlined text-3xl text-primary">admin_panel_settings</span>
+      </div>
+      <h1 class="font-h1 text-h1 text-primary">财务管家后台</h1>
+      <p class="text-body-sm text-text-sub">平台运营管理 · 只读</p>
+    </div>
+    <div class="bg-surface-lowest rounded-xl p-xl card-shadow border border-outline-variant/30">
+      <h2 class="font-h2 text-h2 mb-lg">管理员登录</h2>
+      <form id="login-form" class="space-y-lg" novalidate>
+        <div class="space-y-xs">
+          <label class="font-label text-label text-text-sub ml-xs block" for="username">用户名</label>
+          <input id="username" type="text" placeholder="管理员用户名"
+            class="w-full pl-12 pr-4 py-3 bg-surface-low border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-container/50 focus:border-primary font-body text-text" />
+        </div>
+        <div class="space-y-xs">
+          <label class="font-label text-label text-text-sub ml-xs block" for="password">密码</label>
+          <input id="password" type="password" placeholder="••••••••"
+            class="w-full pl-12 pr-4 py-3 bg-surface-low border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-container/50 focus:border-primary font-body text-text" />
+        </div>
+        <p id="login-error" class="text-body-sm text-error hidden"></p>
+        <button type="submit" class="w-full py-4 rounded-full sakura-gradient text-white font-label text-base shadow-lg hover:opacity-90 active:scale-95 transition-all">登录</button>
+      </form>
+    </div>
+  </div>
+  <script src="../assets/js/api.js"></script>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var errEl = document.getElementById('login-error');
+      var btn = this.querySelector('button[type=submit]');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      AdminApi.login(document.getElementById('username').value.trim(), document.getElementById('password').value)
+        .then(function () { location.replace('admin-dashboard.html'); })
+        .catch(function (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove('hidden');
+          btn.disabled = false;
+        });
+    });
+  </script>
+</body>
+</html>

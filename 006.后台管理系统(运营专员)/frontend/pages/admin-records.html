@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>记账明细 - 财务管家后台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body class="bg-cream text-text font-sans min-h-screen">
+  <main class="pt-20 min-h-screen px-4 md:px-lg pb-24 md:pb-12 md:pl-60">
+    <div class="max-w-6xl mx-auto mt-lg">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-xl">
+        <h1 class="font-h1 text-h1">全平台记账明细</h1>
+        <div class="flex items-center gap-2">
+          <button data-month-prev class="p-2 rounded-full hover:bg-white/60">‹</button>
+          <h2 id="month-label" class="font-h2 text-h2 min-w-[7rem] text-center">—</h2>
+          <button data-month-next class="p-2 rounded-full hover:bg-white/60">›</button>
+          <select id="user-filter" class="ml-2 bg-white border border-outline-variant/50 rounded-full px-4 py-2 text-body-sm focus:ring-2 focus:ring-primary-container outline-none">
+            <option value="">全部用户</option>
+          </select>
+          <a id="export-btn" class="px-4 py-2 rounded-full sakura-gradient text-white text-sm font-semibold shadow-lg">导出 CSV ↓</a>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl overflow-hidden card-shadow border border-outline-variant/20">
+        <table class="w-full text-left">
+          <thead class="bg-surface-low text-text-sub text-sm">
+            <tr>
+              <th class="px-lg py-md font-label uppercase">日期</th>
+              <th class="px-lg py-md font-label uppercase">用户名</th>
+              <th class="px-lg py-md font-label uppercase">类型</th>
+              <th class="px-lg py-md font-label uppercase">分类</th>
+              <th class="px-lg py-md font-label uppercase">账户</th>
+              <th class="px-lg py-md font-label uppercase text-right">金额</th>
+              <th class="px-lg py-md font-label uppercase">备注</th>
+            </tr>
+          </thead>
+          <tbody id="rec-rows" class="divide-y divide-outline-variant/15"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/admin.js"></script>
+  <script>
+    (function () {
+      var userSel = document.getElementById('user-filter');
+      var selectedUserId = '';
+
+      /* 用户下拉填充 */
+      AdminApi.users.list().then(function (data) {
+        data.users.forEach(function (u) {
+          var opt = document.createElement('option');
+          opt.value = u.id;
+          opt.textContent = u.username;
+          userSel.appendChild(opt);
+        });
+        render();
+      }).catch(function (e) {
+        document.getElementById('rec-rows').innerHTML =
+          '<tr><td colspan="7" class="text-center py-xl text-error">加载失败：' + e.message + '</td></tr>';
+      });
+
+      userSel.addEventListener('change', render);
+
+      function render() {
+        var y = AdminApp.state.year, m = AdminApp.state.month;
+        document.getElementById('month-label').textContent = AdminApp.monthLabel();
+        selectedUserId = userSel.value;
+        document.getElementById('export-btn').href = AdminApi.exportUrl(y, m, selectedUserId || undefined);
+        AdminApi.records.list(y, m, selectedUserId || undefined).then(function (data) {
+          var rows = document.getElementById('rec-rows');
+          if (!data.records.length) {
+            rows.innerHTML = '<tr><td colspan="7" class="text-center py-xl text-text-sub">该月暂无记录</td></tr>';
+            return;
+          }
+          rows.innerHTML = data.records.map(function (r) {
+            var sign = r.type === 'income' ? '+' : '-';
+            var color = r.type === 'income' ? 'text-income' : 'text-expense';
+            return (
+              '<tr class="hover:bg-surface-low/50">' +
+              '<td class="px-lg py-md text-text-sub">' + r.date + '</td>' +
+              '<td class="px-lg py-md font-medium">' + r.username + '</td>' +
+              '<td class="px-lg py-md"><span class="font-semibold ' + color + '">' + (r.type === 'income' ? '收入' : '支出') + '</span></td>' +
+              '<td class="px-lg py-md">' + (r.categoryName || '—') + '</td>' +
+              '<td class="px-lg py-md text-text-sub">' + (r.accountName || '—') + '</td>' +
+              '<td class="px-lg py-md text-right font-bold ' + color + '">' + sign + '¥' + r.amount.toFixed(2) + '</td>' +
+              '<td class="px-lg py-md text-text-sub">' + (r.note || '') + '</td></tr>'
+            );
+          }).join('');
+        }).catch(function (e) {
+          document.getElementById('rec-rows').innerHTML =
+            '<tr><td colspan="7" class="text-center py-xl text-error">加载失败：' + e.message + '</td></tr>';
+        });
+      }
+
+      document.addEventListener('admin:monthchange', render);
+    })();
+  </script>
+</body>
+</html>

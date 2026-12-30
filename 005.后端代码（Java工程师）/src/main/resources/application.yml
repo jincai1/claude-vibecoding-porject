@@ -1,0 +1,22 @@
+# 财务管家后端配置（Spring Boot 3 + MyBatis）
+server:
+  port: 8080          # Express 版用 3000，Java 版用 8080，同机可同时运行
+
+spring:
+  datasource:
+    # characterEncoding 用 Java 字符集名 UTF-8（驱动自动映射到 MySQL utf8mb4；写 utf8mb4 会报 UnsupportedEncodingException）
+    url: jdbc:mysql://localhost:3306/financekeeper?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: root
+    # 密码：本机开发明文配置（注意：此文件已 gitignore 的敏感项，生产环境应换回环境变量）
+    password: zmd1982
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+
+# MyBatis：XML mapper 位置 + 下划线转驼峰
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    # SQL 日志（开发调试用，生产可关）
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

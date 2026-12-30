@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>平台总览 - 财务管家后台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body class="bg-cream text-text font-sans min-h-screen">
+  <main class="pt-20 min-h-screen px-4 md:px-lg pb-24 md:pb-12 md:pl-60">
+    <div class="max-w-7xl mx-auto mt-lg">
+      <div class="flex items-center justify-between mb-xl">
+        <h1 class="font-h1 text-h1 text-primary">平台总览</h1>
+        <div class="flex items-center gap-2">
+          <button data-month-prev class="p-2 rounded-full hover:bg-white/60 transition-colors">‹</button>
+          <h2 id="month-label" class="font-h2 text-h2 min-w-[7rem] text-center">—</h2>
+          <button data-month-next class="p-2 rounded-full hover:bg-white/60 transition-colors">›</button>
+        </div>
+      </div>
+
+      <!-- 汇总卡片 -->
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-lg mb-xl">
+        <div class="bg-white rounded-xl p-lg card-shadow border border-outline-variant/20">
+          <p class="font-label text-label text-text-sub uppercase">注册用户</p>
+          <p id="ov-users" class="font-price-display text-primary mt-1">—</p>
+        </div>
+        <div class="bg-white rounded-xl p-lg card-shadow border border-outline-variant/20">
+          <p class="font-label text-label text-text-sub uppercase">累计记账</p>
+          <p id="ov-records" class="font-price-display text-text mt-1">—</p>
+        </div>
+        <div class="bg-white rounded-xl p-lg card-shadow border border-outline-variant/20">
+          <p class="font-label text-label text-text-sub uppercase">累计收入</p>
+          <p id="ov-income" class="font-price-display text-income mt-1">—</p>
+        </div>
+        <div class="bg-white rounded-xl p-lg card-shadow border border-outline-variant/20">
+          <p class="font-label text-label text-text-sub uppercase">累计支出</p>
+          <p id="ov-expense" class="font-price-display text-expense mt-1">—</p>
+        </div>
+        <div class="bg-white rounded-xl p-lg card-shadow border border-outline-variant/20">
+          <p class="font-label text-label text-text-sub uppercase">本月收入</p>
+          <p id="ov-cur-income" class="font-price-display text-income mt-1">—</p>
+          <p id="ov-cur-income-delta" class="text-xs text-text-sub mt-1">—</p>
+        </div>
+        <div class="bg-white rounded-xl p-lg card-shadow border border-outline-variant/20">
+          <p class="font-label text-label text-text-sub uppercase">本月支出</p>
+          <p id="ov-cur-expense" class="font-price-display text-expense mt-1">—</p>
+          <p id="ov-cur-expense-delta" class="text-xs text-text-sub mt-1">—</p>
+        </div>
+      </div>
+
+      <!-- 12 月趋势 -->
+      <div class="bg-pale-pink rounded-xl p-lg card-shadow mb-xl">
+        <div class="flex justify-between items-center mb-lg">
+          <h3 class="font-h3 text-h3">收支趋势（近 12 月 · 全平台）</h3>
+          <div class="flex gap-3 text-xs">
+            <span class="flex items-center gap-1 text-text-sub"><span class="w-2.5 h-2.5 rounded-full" style="background:#7DD3C0"></span>收入</span>
+            <span class="flex items-center gap-1 text-text-sub"><span class="w-2.5 h-2.5 rounded-full" style="background:#FFA09B"></span>支出</span>
+          </div>
+        </div>
+        <div class="h-56 relative">
+          <svg id="trend-svg" class="w-full h-full" viewBox="0 0 720 220" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/admin.js"></script>
+  <script>
+    (function () {
+      function render() {
+        var y = AdminApp.state.year, m = AdminApp.state.month;
+        document.getElementById('month-label').textContent = AdminApp.monthLabel();
+        Promise.all([
+          AdminApi.stats.overview(y, m),
+          AdminApi.stats.trend(y, m),
+        ]).then(function (r) {
+          var ov = r[0], trend = r[1].trend;
+
+          document.getElementById('ov-users').textContent = ov.userCount;
+          document.getElementById('ov-records').textContent = ov.recordCount;
+          document.getElementById('ov-income').textContent = '¥' + ov.totalIncome.toLocaleString('zh-CN');
+          document.getElementById('ov-expense').textContent = '¥' + ov.totalExpense.toLocaleString('zh-CN');
+          document.getElementById('ov-cur-income').textContent = '¥' + ov.current.income.toLocaleString('zh-CN');
+          document.getElementById('ov-cur-expense').textContent = '¥' + ov.current.expense.toLocaleString('zh-CN');
+
+          function delta(cur, old) {
+            if (!old) return '上月无数据';
+            var d = ((cur - old) / old) * 100;
+            return (d >= 0 ? '↑ ' : '↓ ') + Math.abs(d).toFixed(1) + '%';
+          }
+          document.getElementById('ov-cur-income-delta').textContent = delta(ov.current.income, ov.prev.income);
+          document.getElementById('ov-cur-expense-delta').textContent = delta(ov.current.expense, ov.prev.expense);
+
+          /* 双折线 */
+          var max = Math.max.apply(null, trend.map(function (x) { return Math.max(x.income, x.expense); }).concat([1]));
+          var W = 720, H = 220, pad = 24;
+          function lineOf(key) {
+            return trend.map(function (x, i) {
+              return [(W / (trend.length - 1)) * i, H - pad - (x[key] / max) * (H - pad * 2)];
+            });
+          }
+          function pathOf(pts) {
+            return pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+          }
+          var inc = lineOf('income'), exp = lineOf('expense');
+          document.getElementById('trend-svg').innerHTML =
+            '<path d="' + pathOf(inc) + '" fill="none" stroke="#7DD3C0" stroke-width="2.5" stroke-linecap="round"></path>' +
+            inc.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="#fff" stroke="#7DD3C0" stroke-width="2"></circle>'; }).join('') +
+            '<path d="' + pathOf(exp) + '" fill="none" stroke="#FFA09B" stroke-width="2.5" stroke-linecap="round"></path>' +
+            exp.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="#fff" stroke="#FFA09B" stroke-width="2"></circle>'; }).join('') +
+            trend.map(function (x, i) {
+              return '<text x="' + ((W / (trend.length - 1)) * i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="#8E8E8E">' + x.label + '</text>';
+            }).join('');
+        }).catch(function (e) {
+          document.getElementById('month-label').textContent = '加载失败：' + e.message;
+        });
+      }
+      document.addEventListener('admin:monthchange', render);
+      render();
+    })();
+  </script>
+</body>
+</html>

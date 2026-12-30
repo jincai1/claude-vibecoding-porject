@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.financekeeper.mapper.AccountMapper">
+
+    <!-- 列表：带余额聚合（initial + 收入 − 支出，PRD 3.2.3） -->
+    <select id="selectByUserId" resultType="com.financekeeper.entity.Account">
+        SELECT a.id, a.user_id, a.name, a.type, a.initial_balance, a.created_at, a.updated_at,
+               COALESCE(SUM(CASE WHEN r.type = 'income'  THEN r.amount END), 0) AS income_sum,
+               COALESCE(SUM(CASE WHEN r.type = 'expense' THEN r.amount END), 0) AS expense_sum,
+               a.initial_balance
+                 + COALESCE(SUM(CASE WHEN r.type = 'income'  THEN r.amount END), 0)
+                 - COALESCE(SUM(CASE WHEN r.type = 'expense' THEN r.amount END), 0) AS balance
+        FROM accounts a
+        LEFT JOIN records r ON r.account_id = a.id AND r.user_id = a.user_id
+        WHERE a.user_id = #{userId}
+        GROUP BY a.id, a.name, a.type, a.initial_balance
+        ORDER BY a.id
+    </select>
+
+    <select id="selectByIdAndUser" resultType="com.financekeeper.entity.Account">
+        SELECT a.id, a.user_id, a.name, a.type, a.initial_balance, a.created_at, a.updated_at,
+               COALESCE(SUM(CASE WHEN r.type = 'income'  THEN r.amount END), 0) AS income_sum,
+               COALESCE(SUM(CASE WHEN r.type = 'expense' THEN r.amount END), 0) AS expense_sum,
+               a.initial_balance
+                 + COALESCE(SUM(CASE WHEN r.type = 'income'  THEN r.amount END), 0)
+                 - COALESCE(SUM(CASE WHEN r.type = 'expense' THEN r.amount END), 0) AS balance
+        FROM accounts a
+        LEFT JOIN records r ON r.account_id = a.id AND r.user_id = a.user_id
+        WHERE a.id = #{id} AND a.user_id = #{userId}
+        GROUP BY a.id, a.name, a.type, a.initial_balance
+    </select>
+
+    <insert id="insert" parameterType="com.financekeeper.entity.Account" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO accounts (user_id, name, type, initial_balance)
+        VALUES (#{userId}, #{name}, #{type}, #{initialBalance})
+    </insert>
+
+    <update id="update" parameterType="com.financekeeper.entity.Account">
+        UPDATE accounts SET name = #{name}, type = #{type}, initial_balance = #{initialBalance}
+        WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <delete id="deleteByIdAndUser">
+        DELETE FROM accounts WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+    <select id="countRecordsByAccount" resultType="int">
+        SELECT COUNT(*) FROM records WHERE account_id = #{accountId} AND user_id = #{userId} LIMIT 1
+    </select>
+
+</mapper>
